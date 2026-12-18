@@ -2,7 +2,11 @@
 
 ## Next.js webapp
 
-De volledige mobile-first facturatie- en urenregistratie-app staat in [`web/`](web/). Zie de [webapp-documentatie](web/README.md) voor installatie, demo-data, OCR en de productie-checklist.
+De volledige mobile-first facturatie- en urenregistratie-app staat in [`web/`](web/).
+
+🌐 Live webapp: [https://factuurpagina.vercel.app](https://factuurpagina.vercel.app)
+
+Zie de [webapp-documentatie](web/README.md) voor installatie, demo-data, OCR en productiedeployment.
 
 ## Statische browserversie
 

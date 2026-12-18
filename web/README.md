@@ -2,6 +2,8 @@
 
 Mobile-first facturatie- en urenregistratie voor Nederlandse zzp'ers en het mkb. Deze Next.js-app staat bewust in `web/`; de oorspronkelijke statische GitHub Pages-pagina in de root blijft ongewijzigd.
 
+🌐 Live productie: [https://factuurpagina.vercel.app](https://factuurpagina.vercel.app)
+
 ## Functionaliteit
 
 - Dashboard met openstaande en vervallen facturen, omzet, open uren en recente activiteit
