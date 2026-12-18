@@ -1,0 +1,227 @@
+import { auth } from "../lib/auth";
+import { createInvoice, updateInvoice } from "../lib/invoices";
+import { prisma } from "../lib/prisma";
+
+const demoEmail = "demo@factuurpagina.nl";
+const demoPassword = "Demo1234!";
+
+function isoDate(date: Date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+function daysFromNow(days: number) {
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  return date;
+}
+
+async function main() {
+  const existingUser = await prisma.user.findUnique({
+    where: { email: demoEmail },
+    select: { id: true },
+  });
+  const user = existingUser ?? (await auth.api.signUpEmail({
+    body: { name: "Demo Ondernemer", email: demoEmail, password: demoPassword },
+    headers: new Headers({ origin: process.env.BETTER_AUTH_URL || "http://localhost:3000" }),
+  })).user;
+
+  await prisma.invoice.deleteMany({ where: { userId: user.id } });
+  await prisma.expense.deleteMany({ where: { userId: user.id } });
+  await prisma.timeEntry.deleteMany({ where: { userId: user.id } });
+  await prisma.client.deleteMany({ where: { userId: user.id } });
+  await prisma.invoiceCounter.deleteMany({ where: { userId: user.id } });
+
+  const profileData = {
+    companyName: "Noordstar Studio B.V.",
+    address: "Herengracht 123",
+    postalCode: "1015 BG",
+    city: "Amsterdam",
+    country: "Nederland",
+    kvkNumber: "87654321",
+    vatId: "NL812345678B01",
+    iban: "NL91 ABNA 0417 1643 00",
+    bic: "ABNANL2A",
+    email: "hello@noordstar.example",
+    phone: "+31 20 123 4567",
+    defaultInvoiceTerms: "Betaling binnen 30 dagen na factuurdatum. Vermeld altijd het factuurnummer bij de betaling.",
+    paymentTermDays: 30,
+    defaultHourlyRateCents: 8500,
+  };
+  await prisma.userProfile.upsert({
+    where: { userId: user.id },
+    create: { ...profileData, userId: user.id },
+    update: profileData,
+  });
+
+  const clientData = [
+    {
+      companyName: "Van Dijk Design B.V.",
+      contactPerson: "Sanne van Dijk",
+      email: "sanne@vandijk-design.example",
+      address: "Prinsengracht 456",
+      postalCode: "1017 KC",
+      city: "Amsterdam",
+      kvkNumber: "12345678",
+      vatNumber: "NL823456789B01",
+    },
+    {
+      companyName: "Bakker & Zn. Bouw B.V.",
+      contactPerson: "Jeroen Bakker",
+      email: "jeroen@bakkerbouw.example",
+      address: "Stationsplein 12",
+      postalCode: "3511 ED",
+      city: "Utrecht",
+      kvkNumber: "23456789",
+      vatNumber: "NL834567890B01",
+    },
+    {
+      companyName: "De Vries Consultancy",
+      contactPerson: "Eva de Vries",
+      email: "eva@devriesconsult.example",
+      address: "Wilhelminakade 88",
+      postalCode: "3072 AP",
+      city: "Rotterdam",
+      kvkNumber: "34567890",
+      vatNumber: "NL845678901B01",
+    },
+  ];
+  const clients = [];
+  for (const data of clientData) {
+    clients.push(await prisma.client.create({ data: { ...data, userId: user.id } }));
+  }
+
+  const paidInvoice = await createInvoice(user.id, {
+    clientId: clients[0].id,
+    issueDate: isoDate(daysFromNow(-75)),
+    dueDate: isoDate(daysFromNow(-45)),
+    documentType: "FACTUUR",
+    status: "VERZONDEN",
+    notes: profileData.defaultInvoiceTerms,
+    paymentReference: "",
+    timeEntryIds: [],
+    items: [
+      { description: "Merkstrategie en creatief advies", quantity: 1, unitPriceCents: 125000, vatPercentage: 21 },
+      { description: "Workshops en alignment", quantity: 2, unitPriceCents: 45000, vatPercentage: 21 },
+    ],
+  });
+  await updateInvoice(paidInvoice.id, user.id, { status: "BETAALD" });
+  await createInvoice(user.id, {
+    clientId: clients[1].id,
+    issueDate: isoDate(daysFromNow(-45)),
+    dueDate: isoDate(daysFromNow(-10)),
+    documentType: "FACTUUR",
+    status: "VERZONDEN",
+    notes: profileData.defaultInvoiceTerms,
+    paymentReference: "",
+    timeEntryIds: [],
+    items: [
+      { description: "Projectmanagement nieuwbouw", quantity: 18, unitPriceCents: 9500, vatPercentage: 21 },
+      { description: "Reiskosten", quantity: 1, unitPriceCents: 8750, vatPercentage: 9 },
+    ],
+  });
+  await createInvoice(user.id, {
+    clientId: clients[2].id,
+    issueDate: isoDate(daysFromNow(-12)),
+    dueDate: isoDate(daysFromNow(18)),
+    documentType: "FACTUUR",
+    status: "VERZONDEN",
+    notes: profileData.defaultInvoiceTerms,
+    paymentReference: "",
+    timeEntryIds: [],
+    items: [
+      { description: "Financieel en operationeel advies", quantity: 6.5, unitPriceCents: 11000, vatPercentage: 21 },
+    ],
+  });
+  await createInvoice(user.id, {
+    clientId: clients[0].id,
+    issueDate: isoDate(new Date()),
+    dueDate: isoDate(daysFromNow(30)),
+    documentType: "FACTUUR",
+    status: "CONCEPT",
+    notes: profileData.defaultInvoiceTerms,
+    paymentReference: "",
+    timeEntryIds: [],
+    items: [
+      { description: "Ontwerp sprint website", quantity: 1, unitPriceCents: 245000, vatPercentage: 21 },
+    ],
+  });
+  await createInvoice(user.id, {
+    clientId: clients[2].id,
+    issueDate: isoDate(daysFromNow(-5)),
+    dueDate: isoDate(daysFromNow(25)),
+    documentType: "OFFERTE",
+    status: "VERZONDEN",
+    notes: "Deze offerte is geldig tot de genoemde datum. Prijzen zijn exclusief BTW.",
+    paymentReference: "",
+    timeEntryIds: [],
+    items: [
+      { description: "Ontwerp en productie interactief jaarrapport", quantity: 1, unitPriceCents: 375000, vatPercentage: 21 },
+    ],
+  });
+
+  const timeEntries = [
+    { clientId: clients[0].id, projectName: "Website", description: "Designreview homepage", durationMinutes: 120, hourlyRateCents: 8500, daysAgo: 2, isBilled: false },
+    { clientId: clients[0].id, projectName: "Website", description: "Componenten designsystem", durationMinutes: 90, hourlyRateCents: 8500, daysAgo: 1, isBilled: false },
+    { clientId: clients[1].id, projectName: "Nieuwbouw", description: "Bouwvergadering op locatie", durationMinutes: 180, hourlyRateCents: 9500, daysAgo: 4, isBilled: false },
+    { clientId: clients[0].id, projectName: "Merkstrategie", description: "Strategiesessie", durationMinutes: 75, hourlyRateCents: 11000, daysAgo: 8, isBilled: true },
+  ];
+  for (const entry of timeEntries) {
+    const startTime = daysFromNow(-entry.daysAgo);
+    startTime.setHours(9, 0, 0, 0);
+    const endTime = new Date(startTime.getTime() + entry.durationMinutes * 60000);
+    await prisma.timeEntry.create({
+      data: {
+        userId: user.id,
+        clientId: entry.clientId,
+        projectName: entry.projectName,
+        description: entry.description,
+        startTime,
+        endTime,
+        durationMinutes: entry.durationMinutes,
+        hourlyRateCents: entry.hourlyRateCents,
+        isBilled: entry.isBilled,
+        invoiceId: entry.isBilled ? paidInvoice.id : null,
+      },
+    });
+  }
+  const activeStart = new Date(Date.now() - 25 * 60000);
+  await prisma.timeEntry.create({
+    data: {
+      userId: user.id,
+      clientId: clients[0].id,
+      projectName: "Website",
+      description: "Live designreview met klant",
+      startTime: activeStart,
+      hourlyRateCents: 8500,
+    },
+  });
+
+  const expenses = [
+    { supplier: "Adobe Systems", daysAgo: 3, amountExclCents: 5785, vatAmountCents: 1215, category: "Software", status: "VERWERKT" },
+    { supplier: "NS Zakelijk", daysAgo: 5, amountExclCents: 4128, vatAmountCents: 372, category: "Reizen", status: "VERWERKT" },
+    { supplier: "Kantoorboekhandel Centraal", daysAgo: 1, amountExclCents: 8264, vatAmountCents: 1736, category: "Kantoor", status: "TE_CONTROLEREN" },
+  ];
+  for (const expense of expenses) {
+    await prisma.expense.create({
+      data: {
+        userId: user.id,
+        supplier: expense.supplier,
+        date: daysFromNow(-expense.daysAgo),
+        amountExclCents: expense.amountExclCents,
+        vatAmountCents: expense.vatAmountCents,
+        totalCents: expense.amountExclCents + expense.vatAmountCents,
+        category: expense.category,
+        status: expense.status,
+      },
+    });
+  }
+
+  console.log(`Demo-data klaar voor ${demoEmail} / ${demoPassword}`);
+}
+
+main()
+  .catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+  })
+  .finally(() => prisma.$disconnect());

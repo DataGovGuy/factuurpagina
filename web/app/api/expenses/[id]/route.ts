@@ -1,0 +1,42 @@
+import { NextResponse } from "next/server";
+import { errorResponse, HttpError, requireUser } from "@/lib/api";
+import { prisma } from "@/lib/prisma";
+import { presentExpense } from "@/lib/serializers";
+import { expensePatchSchema } from "@/lib/validations";
+
+type Context = { params: Promise<{ id: string }> };
+
+export async function PATCH(request: Request, { params }: Context) {
+  try {
+    const user = await requireUser();
+    const { id } = await params;
+    const input = expensePatchSchema.parse(await request.json());
+    const existing = await prisma.expense.findFirst({ where: { id, userId: user.id } });
+    if (!existing) throw new HttpError(404, "Uitgave niet gevonden");
+    const amountExclCents = input.amountExclCents ?? existing.amountExclCents;
+    const vatAmountCents = input.vatAmountCents ?? existing.vatAmountCents;
+    const expense = await prisma.expense.update({
+      where: { id },
+      data: {
+        ...input,
+        date: input.date ? new Date(`${input.date}T12:00:00`) : existing.date,
+        totalCents: amountExclCents + vatAmountCents,
+      },
+    });
+    return NextResponse.json(presentExpense(expense));
+  } catch (error) {
+    return errorResponse(error);
+  }
+}
+
+export async function DELETE(_request: Request, { params }: Context) {
+  try {
+    const user = await requireUser();
+    const { id } = await params;
+    const result = await prisma.expense.deleteMany({ where: { id, userId: user.id } });
+    if (!result.count) throw new HttpError(404, "Uitgave niet gevonden");
+    return NextResponse.json({ ok: true });
+  } catch (error) {
+    return errorResponse(error);
+  }
+}
