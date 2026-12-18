@@ -1,16 +1,36 @@
 # Factuurpagina
 
-Een eenvoudige facturatiepagina die lokaal in de browser draait.  
-Facturen worden opgeslagen in **localStorage** (dus per browser/apparaat).  
+Een eenvoudige, schone tool voor het maken van **Nederlandse BTW-facturen**. Draait volledig lokaal in de browser — geen server of database nodig.
 
-🌐 Live versie: [https://<jouw-user>.github.io/factuurpagina/](https://<jouw-user>.github.io/factuurpagina/)
+🌐 Live versie: [https://datagovguy.github.io/factuurpagina/](https://datagovguy.github.io/factuurpagina/)
 
 ## Kenmerken
-- Facturen aanmaken en bewerken
-- Opslaan/Laden via de browser
-- Printbare factuur
-- Geen server of database nodig
 
-## Opmerking
-Deze versie is bedoeld voor persoonlijk gebruik.  
-Toekomstige uitbreiding kan login + database bevatten voor centrale opslag.
+- **Nederlandse BTW-facturen** — 21%, 9%, 0%, KOR (vrijgesteld) en BTW verlegd
+- **Meerdere facturen beheren** — opslaan, laden en wissen per factuurnummer
+- **Bedrijfsgegevens eenmalig instellen** — worden onthouden voor nieuwe facturen
+- **Logo uploaden** — max 500KB, wordt lokaal opgeslagen
+- **Printbaar / PDF** — nette printlayout via de browser
+- **Alles blijft lokaal** — opslag in `localStorage` (per browser/apparaat)
+
+## Gebruik
+
+1. Open `index.html` in je browser (of gebruik de live versie)
+2. Klik op ⚙️ om je bedrijfsgegevens, bankrekening en logo in te stellen
+3. Vul de klantgegevens en factuurregels in
+4. Klik **Opslaan** om de factuur te bewaren
+5. Klik **Print / PDF** om de factuur af te drukken of als PDF op te slaan
+
+## Opslag
+
+- **Instellingen** (bedrijf, bank, logo, kleur) worden apart bewaard en hergebruikt
+- **Facturen** worden bewaard op factuurnummer — je kunt meerdere facturen opslaan en later terug Laden
+- Alle data staat in de `localStorage` van je browser. Gebruik **Alle opgeslagen data wissen** in het instellingenmenu om alles te verwijderen.
+
+## Bestanden
+
+| Bestand | Omschrijving |
+|---------|-------------|
+| `index.html` | De complete applicatie (HTML + CSS + JS in één bestand) |
+| `logo.png` | Optioneel standaardlogo (wordt gebruikt als er geen logo is geüpload) |
+| `readme.md` | Dit bestand |
