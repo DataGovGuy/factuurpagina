@@ -1,5 +1,11 @@
 # Factuurpagina
 
+## Next.js webapp
+
+De volledige mobile-first facturatie- en urenregistratie-app staat in [`web/`](web/). Zie de [webapp-documentatie](web/README.md) voor installatie, demo-data, OCR en de productie-checklist.
+
+## Statische browserversie
+
 Een eenvoudige, schone tool voor het maken van **Nederlandse BTW-facturen**. Draait volledig lokaal in de browser — geen server of database nodig.
 
 🌐 Live versie: [https://datagovguy.github.io/factuurpagina/](https://datagovguy.github.io/factuurpagina/)
