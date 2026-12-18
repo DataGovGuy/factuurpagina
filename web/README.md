@@ -100,7 +100,7 @@ Productie gebruikt **Neon PostgreSQL** en **private Vercel Blob**. Lokaal blijve
    | `NEXT_PUBLIC_APP_URL` | Dezelfde live HTTPS-URL |
    | `STORAGE_DRIVER` | `vercel-blob` |
 
-`npm run vercel-build` voert vóór `next build` altijd `prisma migrate deploy --config prisma.postgresql.config.ts` uit. De initiële migratie staat in `prisma/migrations/postgresql/`. Voer `db:seed` niet op productie uit tenzij demo-data daar expliciet gewenst is.
+`npm run vercel-build` voert vóór `next build` altijd `prisma migrate deploy --config prisma.postgresql.config.ts` uit. Migraties gebruiken bij Neon de directe `DATABASE_URL_UNPOOLED`-verbinding (met `DATABASE_URL` als fallback); de app zelf gebruikt de pooled `DATABASE_URL`. De initiële migratie staat in `prisma/migrations/postgresql/`. Voer `db:seed` niet op productie uit tenzij demo-data daar expliciet gewenst is.
 
 ### Beheer na livegang
 
