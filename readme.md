@@ -8,6 +8,10 @@ De volledige mobile-first facturatie- en urenregistratie-app staat in [`web/`](w
 
 Zie de [webapp-documentatie](web/README.md) voor installatie, demo-data, OCR en productiedeployment.
 
+### Automatische deployment
+
+Elke push naar `main` start via [`.github/workflows/deploy-production.yml`](.github/workflows/deploy-production.yml) een productie-deployment op Vercel. De workflow gebruikt de versleutelde GitHub Actions-secret `VERCEL_TOKEN`; zet nooit een Vercel-token in de repository.
+
 ## Statische browserversie
 
 Een eenvoudige, schone tool voor het maken van **Nederlandse BTW-facturen**. Draait volledig lokaal in de browser — geen server of database nodig.
