@@ -22,7 +22,8 @@ Mobile-first facturatie- en urenregistratie voor Nederlandse zzp'ers en het mkb.
 
 - Next.js 16 (App Router), React 19 en TypeScript
 - Tailwind CSS 4, Lucide en shadcn/ui-componenten in `components/ui`
-- Prisma 7 + SQLite voor lokale ontwikkeling
+- Prisma 7 + SQLite voor lokale ontwikkeling en PostgreSQL (Neon) voor productie
+- Private Vercel Blob-opslag voor productie-uploads; lokaal bestandssysteem voor ontwikkeling
 - Better Auth voor sessies en wachtwoord-hashing
 - `@react-pdf/renderer` voor A4-facturen
 - Tesseract.js en `pdf-parse` voor lokale OCR; optioneel OpenAI Vision
@@ -53,7 +54,9 @@ De seed is idempotent voor het demo-account: bij opnieuw uitvoeren worden alleen
 | Commando | Doel |
 | --- | --- |
 | `npm run dev` | Developmentserver |
-| `npm run build` | Prisma Client genereren en productiebuild maken |
+| `npm run build` | Beide Prisma Clients genereren en lokale productiebuild maken |
+| `npm run vercel-build` | PostgreSQL-migraties deployen, Clients genereren en Vercel-build maken |
+| `npm run prisma:generate` | SQLite- en PostgreSQL-client genereren |
 | `npm run start` | Productiebuild starten |
 | `npm run lint` | ESLint |
 | `npm run typecheck` | TypeScript zonder output |
@@ -71,16 +74,39 @@ Zonder extra configuratie werkt lokale OCR:
 
 Voor betere herkenning zet je `OPENAI_API_KEY` in `.env`. Afbeeldingen gaan dan naar OpenAI Vision; bij PDF's wordt eerst de tekstlaag geëxtraheerd. De uitkomst krijgt altijd status `TE_CONTROLEREN` en moet door de gebruiker worden gecontroleerd.
 
-## Productie-checklist
+## Productie op Vercel
 
-Deze repository is een complete applicatiebasis, maar publicatie vereist nog infrastructuurkeuzes:
+Productie gebruikt **Neon PostgreSQL** en **private Vercel Blob**. Lokaal blijven SQLite en `data/uploads` de standaard. De databasekeuze volgt uit `DATABASE_URL`; met `STORAGE_DRIVER=vercel-blob` worden uploads privé in Blob gezet en uitsluitend via de beveiligde route `/api/uploads/<userId>/<filename>` teruggelezen.
 
-1. Gebruik een sterke `BETTER_AUTH_SECRET` en HTTPS-URL's.
-2. Migreer naar beheerde PostgreSQL met een bijpassende Prisma-driveradapter; gebruik migraties in plaats van `db push`.
-3. Zet uploads op persistente S3-compatible storage. Lokale `data/uploads` vereist een persistent volume en is niet geschikt voor meerdere serverless-instanties.
-4. Koppel een e-mailprovider als je facturen werkelijk wilt versturen. De huidige actie **Markeer als verzonden** wijzigt bewust alleen de status; er wordt geen e-mail verzonden.
-5. Stel monitoring, back-ups, logging en een eigen domeinaam in.
-6. Laat een boekhouder de definitieve factuurtemplates en BTW-scenario's (inclusief KOR en verleggingsregelingen) voor jouw situatie controleren.
+### Eenmalig instellen
+
+1. Zet in het Vercel-project **Root Directory** op `web`, **Framework** op `Next.js` en **Node.js** op `22.x`, en koppel de GitHub-repository.
+2. Accepteer zelf de Neon Marketplace-voorwaarden in Vercel. Voor dit project:
+   https://vercel.com/datagovguys-projects/~/integrations/accept-terms/neon?source=cli
+3. Voer daarna vanuit `web/` eenmalig uit (dit pullt bewust geen secrets naar je lokale machine):
+
+   ```bash
+   npx vercel@latest install neon --billing-plan free_v3 --meta region=fra1 --meta auth=false --meta realtime=false --name factuurpagina-db --no-env-pull --non-interactive
+   ```
+
+4. Koppel de private Blob-store `factuurpagina-uploads` aan production, preview en development. De Blob-integratie zet `BLOB_STORE_ID` en `BLOB_WEBHOOK_PUBLIC_KEY`; Vercel injecteert `VERCEL_OIDC_TOKEN` automatisch. Er is geen statisch `BLOB_READ_WRITE_TOKEN` nodig.
+5. Zet deze environment variables in Vercel voor alle benodigde omgevingen:
+
+   | Variabele | Waarde |
+   | --- | --- |
+   | `DATABASE_URL` | De `postgresql://`-URL uit de Neon-integratie |
+   | `BETTER_AUTH_SECRET` | Een eigen willekeurige geheime sleutel van minimaal 32 bytes |
+   | `BETTER_AUTH_URL` | De live HTTPS-URL, bijvoorbeeld `https://factuurpagina.vercel.app` |
+   | `NEXT_PUBLIC_APP_URL` | Dezelfde live HTTPS-URL |
+   | `STORAGE_DRIVER` | `vercel-blob` |
+
+`npm run vercel-build` voert vóór `next build` altijd `prisma migrate deploy --config prisma.postgresql.config.ts` uit. De initiële migratie staat in `prisma/migrations/postgresql/`. Voer `db:seed` niet op productie uit tenzij demo-data daar expliciet gewenst is.
+
+### Beheer na livegang
+
+- Koppel een e-mailprovider als je facturen werkelijk wilt versturen. **Markeer als verzonden** wijzigt bewust alleen de status; er wordt geen e-mail verzonden.
+- Stel monitoring, back-ups, logging en eventueel een eigen domeinaam in.
+- Laat een boekhouder de definitieve factuurtemplates en BTW-scenario's (inclusief KOR en verleggingsregelingen) voor jouw situatie controleren.
 
 ## Belangrijke mappen
 
@@ -89,7 +115,9 @@ app/(app)/                 Beveiligde schermen
 app/api/                  Auth, CRUD, dashboard, OCR, uploads en PDF
 components/               Schermen en herbruikbare shadcn/ui-componenten
 lib/                      Auth, Prisma, validatie, totalen en serialisatie
-prisma/schema.prisma      Database-model en relaties
+prisma/schema.prisma      SQLite-model voor lokale ontwikkeling
+prisma/schema.postgresql.prisma  PostgreSQL-model voor productie
+prisma/migrations/        PostgreSQL-migraties
 prisma/seed.ts            Nederlandse demo-data
 types/                    Gedeelde DTO's voor client en server
 ```

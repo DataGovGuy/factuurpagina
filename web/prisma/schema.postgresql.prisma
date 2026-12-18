@@ -1,0 +1,208 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma-postgres"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String
+  email         String    @unique
+  emailVerified Boolean   @default(false)
+  image         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  sessions      Session[]
+  accounts      Account[]
+  profile       UserProfile?
+  clients       Client[]
+  invoices      Invoice[]
+  expenses      Expense[]
+  timeEntries   TimeEntry[]
+  counters      InvoiceCounter[]
+
+  @@map("user")
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id @default(cuid())
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id @default(cuid())
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@map("verification")
+}
+
+model UserProfile {
+  id                    String   @id @default(cuid())
+  userId                String   @unique
+  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  companyName           String   @default("")
+  address               String   @default("")
+  postalCode            String   @default("")
+  city                  String   @default("")
+  country               String   @default("Nederland")
+  kvkNumber             String   @default("")
+  vatId                 String   @default("")
+  iban                  String   @default("")
+  bic                   String   @default("")
+  email                 String   @default("")
+  phone                 String   @default("")
+  logoUrl               String?
+  defaultInvoiceTerms   String   @default("Betaling binnen 30 dagen na factuurdatum.")
+  paymentTermDays       Int      @default(30)
+  defaultHourlyRateCents Int     @default(8500)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+}
+
+model Client {
+  id            String      @id @default(cuid())
+  userId        String
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  companyName   String
+  contactPerson String      @default("")
+  email         String      @default("")
+  address       String      @default("")
+  postalCode    String      @default("")
+  city          String      @default("")
+  kvkNumber     String      @default("")
+  vatNumber     String      @default("")
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  invoices      Invoice[]
+  timeEntries   TimeEntry[]
+
+  @@index([userId, companyName])
+}
+
+model Invoice {
+  id               String        @id @default(cuid())
+  userId           String
+  user             User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clientId         String
+  client           Client        @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  invoiceNumber    String
+  issueDate        DateTime
+  dueDate          DateTime
+  documentType     String        @default("FACTUUR")
+  status           String        @default("CONCEPT")
+  paidAt           DateTime?
+  subtotalCents    Int           @default(0)
+  vatCents         Int           @default(0)
+  totalCents       Int           @default(0)
+  currency         String        @default("EUR")
+  notes            String        @default("")
+  paymentReference String        @default("")
+  legalSnapshot    String?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  items            InvoiceItem[]
+  timeEntries      TimeEntry[]
+
+  @@unique([userId, documentType, invoiceNumber])
+  @@index([userId, status, dueDate])
+  @@index([clientId])
+}
+
+model InvoiceItem {
+  id              String  @id @default(cuid())
+  invoiceId       String
+  invoice         Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  description     String
+  quantity        Float   @default(1)
+  unitPriceCents  Int
+  vatPercentage   Int     @default(21)
+  lineTotalCents  Int
+  sortOrder       Int     @default(0)
+}
+
+model Expense {
+  id               String   @id @default(cuid())
+  userId           String
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  supplier         String
+  date             DateTime
+  amountExclCents  Int
+  vatAmountCents   Int      @default(0)
+  totalCents       Int
+  category         String   @default("Algemeen")
+  receiptImageUrl  String?
+  status           String   @default("TE_CONTROLEREN")
+  notes            String   @default("")
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([userId, date])
+}
+
+model TimeEntry {
+  id               String    @id @default(cuid())
+  userId           String
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clientId         String
+  client           Client    @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  projectName      String    @default("")
+  description      String
+  startTime        DateTime
+  endTime          DateTime?
+  durationMinutes  Int?
+  hourlyRateCents  Int
+  isBilled         Boolean   @default(false)
+  invoiceId        String?
+  invoice          Invoice?  @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@index([userId, clientId, isBilled])
+  @@index([invoiceId])
+}
+
+model InvoiceCounter {
+  id           String @id @default(cuid())
+  userId       String
+  user         User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  year         Int
+  documentType String @default("FACTUUR")
+  lastNumber   Int    @default(0)
+
+  @@unique([userId, year, documentType])
+}
