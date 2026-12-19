@@ -28,15 +28,17 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { apiFetch } from "@/lib/client-api";
 import { centsToEuros, eurosToCents, formatCurrency, formatDate, toDateInputValue } from "@/lib/format";
+import { VAT_CATEGORY_PERCENTAGE } from "@/lib/invoice-rules";
 import { calculateTotals } from "@/lib/totals";
-import type { ClientDTO, DocumentType, InvoiceDTO, InvoiceStatus, ProfileDTO, TimeEntryDTO, VatPercentage } from "@/types";
+import type { ClientDTO, DocumentType, InvoiceDTO, InvoiceStatus, ProfileDTO, TimeEntryDTO, VatCategory } from "@/types";
+import { VAT_CATEGORIES, VAT_CATEGORY_LABELS } from "@/types";
 
 type EditableItem = {
   key: string;
   description: string;
   quantity: string;
   unitPrice: string;
-  vatPercentage: VatPercentage;
+  vatCategory: VatCategory;
 };
 
 function emptyItem(): EditableItem {
@@ -45,8 +47,12 @@ function emptyItem(): EditableItem {
     description: "",
     quantity: "1",
     unitPrice: "0,00",
-    vatPercentage: 21,
+    vatCategory: "STANDARD",
   };
+}
+
+function documentLabel(documentType: DocumentType) {
+  return documentType === "OFFERTE" ? "Offerte" : documentType === "CREDITNOTA" ? "Creditnota" : "Factuur";
 }
 
 function addDays(dateString: string, days: number) {
@@ -66,6 +72,9 @@ export function InvoiceBuilder({ invoiceId }: { invoiceId?: string }) {
   const [clientId, setClientId] = useState("");
   const [issueDate, setIssueDate] = useState(() => toDateInputValue());
   const [dueDate, setDueDate] = useState(() => toDateInputValue());
+  const [supplyDate, setSupplyDate] = useState("");
+  const [creditOfId, setCreditOfId] = useState("");
+  const [sentInvoices, setSentInvoices] = useState<InvoiceDTO[]>([]);
   const [notes, setNotes] = useState("");
   const [paymentReference, setPaymentReference] = useState("");
   const [items, setItems] = useState<EditableItem[]>([emptyItem()]);
@@ -91,6 +100,8 @@ export function InvoiceBuilder({ invoiceId }: { invoiceId?: string }) {
           setClientId(data.clientId);
           setIssueDate(toDateInputValue(data.issueDate));
           setDueDate(toDateInputValue(data.dueDate));
+          setSupplyDate(data.supplyDate ? toDateInputValue(data.supplyDate) : "");
+          setCreditOfId(data.creditOfId ?? "");
           setNotes(data.notes);
           setPaymentReference(data.paymentReference);
           setTimeEntryIds(data.timeEntryIds);
@@ -101,11 +112,20 @@ export function InvoiceBuilder({ invoiceId }: { invoiceId?: string }) {
             description: item.description,
             quantity: String(item.quantity),
             unitPrice: centsToEuros(item.unitPriceCents),
-            vatPercentage: item.vatPercentage,
+            vatCategory: item.vatCategory,
           })));
         } else {
-          if (new URLSearchParams(window.location.search).get("type") === "offerte") {
-            setDocumentType("OFFERTE");
+          const params = new URLSearchParams(window.location.search);
+          const type = params.get("type");
+          if (type === "offerte") setDocumentType("OFFERTE");
+          if (type === "creditnota") {
+            setDocumentType("CREDITNOTA");
+            // Laad verzonden facturen om als originele factuur te kiezen.
+            const all = await apiFetch<InvoiceDTO[]>("/api/invoices");
+            const sent = all.filter((entry) => entry.documentType === "FACTUUR" && entry.status !== "CONCEPT");
+            setSentInvoices(sent);
+            const ofId = params.get("of");
+            if (ofId) applyCreditOriginal(ofId, sent);
           }
           const today = toDateInputValue();
           setIssueDate(today);
@@ -119,10 +139,28 @@ export function InvoiceBuilder({ invoiceId }: { invoiceId?: string }) {
       }
     }
     void initialize();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [invoiceId]);
 
+  /** Kiest een originele factuur voor een creditnota: klant en regels overnemen (genegeerd). */
+  function applyCreditOriginal(originalId: string, list = sentInvoices) {
+    const original = list.find((entry) => entry.id === originalId);
+    if (!original) return;
+    setCreditOfId(original.id);
+    setClientId(original.clientId);
+    setItems(original.items.map((item) => ({
+      key: crypto.randomUUID(),
+      description: item.description,
+      quantity: String(-Math.abs(item.quantity)),
+      unitPrice: centsToEuros(Math.abs(item.unitPriceCents)),
+      vatCategory: item.vatCategory,
+    })));
+    setTimeEntryIds([]);
+    setTimeEntriesDirty(false);
+  }
+
   useEffect(() => {
-    if (!clientId || loading || documentType === "OFFERTE") return;
+    if (!clientId || loading || documentType !== "FACTUUR") return;
     let active = true;
     apiFetch<TimeEntryDTO[]>(`/api/time-entries?clientId=${encodeURIComponent(clientId)}&isBilled=false`)
       .then((data) => { if (active) setUnbilled(data); })
@@ -135,21 +173,21 @@ export function InvoiceBuilder({ invoiceId }: { invoiceId?: string }) {
     description: item.description,
     quantity: Number(item.quantity.replace(",", ".")) || 0,
     unitPriceCents: eurosToCents(item.unitPrice),
-    vatPercentage: item.vatPercentage,
+    vatPercentage: VAT_CATEGORY_PERCENTAGE[item.vatCategory],
   }))), [items]);
 
+  const hasReverseCharge = items.some((item) => item.vatCategory === "REVERSE_CHARGE");
   const checks = useMemo(() => [
-    { label: "Bedrijfsnaam, adres, KVK en BTW-id", ok: Boolean(profile?.companyName && profile.address && profile.postalCode && profile.city && profile.kvkNumber && profile.vatId) },
+    { label: "Bedrijfsnaam, adres en KVK", ok: Boolean(profile?.companyName && profile.address && profile.postalCode && profile.city && profile.kvkNumber) },
+    { label: "BTW-id (of KOR vrijstelling)", ok: Boolean(profile?.vatId || profile?.korApplied) },
     { label: "Klant en volledig klantadres", ok: Boolean(selectedClient?.companyName && selectedClient.address && selectedClient.postalCode && selectedClient.city) },
+    ...(hasReverseCharge ? [{ label: "BTW-nummer klant (verplicht bij verlegging)", ok: Boolean(selectedClient?.vatNumber) }] : []),
     { label: "Factuurdatum en vervaldatum", ok: Boolean(issueDate && dueDate) },
-    { label: "Minimaal één regel met omschrijving", ok: items.some((item) => item.description.trim() && Number(item.quantity) > 0) },
-  ], [profile, selectedClient, issueDate, dueDate, items]);
+    { label: "Minimaal één regel met omschrijving", ok: items.some((item) => item.description.trim() && Number(item.quantity.replace(",", ".")) !== 0) },
+  ], [profile, selectedClient, issueDate, dueDate, items, hasReverseCharge]);
 
   function updateItem(key: string, field: keyof Omit<EditableItem, "key">, value: string) {
-    setItems((current) => current.map((item) => item.key === key ? {
-      ...item,
-      [field]: field === "vatPercentage" ? Number(value) as VatPercentage : value,
-    } : item));
+    setItems((current) => current.map((item) => item.key === key ? { ...item, [field]: value } : item));
   }
 
   function importUnbilled() {
@@ -160,7 +198,7 @@ export function InvoiceBuilder({ invoiceId }: { invoiceId?: string }) {
       description: `${entry.projectName ? `${entry.projectName}: ` : ""}${entry.description} (${formatDate(entry.startTime)})`,
       quantity: String(((entry.durationMinutes || 0) / 60).toFixed(2)),
       unitPrice: centsToEuros(entry.hourlyRateCents),
-      vatPercentage: 21,
+      vatCategory: "STANDARD",
     })));
     setTimeEntryIds(unbilled.map((entry) => entry.id));
     setTimeEntriesDirty(true);
@@ -178,22 +216,28 @@ export function InvoiceBuilder({ invoiceId }: { invoiceId?: string }) {
     }
     const normalizedStatus = status === "TE_LAAT" ? "VERZONDEN" : status;
     setSaving(download ? "pdf" : status);
-    const payload = {
-      clientId,
-      documentType,
-      issueDate,
-      dueDate,
-      status: normalizedStatus,
-      notes,
-      paymentReference,
-      items: items.map((item) => ({
-        description: item.description,
-        quantity: Number(item.quantity.replace(",", ".")) || 0,
-        unitPriceCents: eurosToCents(item.unitPrice),
-        vatPercentage: item.vatPercentage,
-      })),
-      ...(timeEntriesDirty ? { timeEntryIds } : {}),
-    };
+    // Een verzonden document is onveranderlijk: stuur dan alleen de status mee.
+    const locked = Boolean(invoice) && (invoice?.status ?? "CONCEPT") !== "CONCEPT";
+    const payload = locked
+      ? { status: normalizedStatus }
+      : {
+          clientId,
+          documentType,
+          issueDate,
+          dueDate,
+          supplyDate: supplyDate || null,
+          creditOfId: documentType === "CREDITNOTA" ? creditOfId : null,
+          status: normalizedStatus,
+          notes,
+          paymentReference,
+          items: items.map((item) => ({
+            description: item.description,
+            quantity: Number(item.quantity.replace(",", ".")) || 0,
+            unitPriceCents: eurosToCents(item.unitPrice),
+            vatCategory: item.vatCategory,
+          })),
+          ...(timeEntriesDirty ? { timeEntryIds } : {}),
+        };
     try {
       const saved = await apiFetch<InvoiceDTO>(invoice ? `/api/invoices/${invoice.id}` : "/api/invoices", {
         method: invoice ? "PATCH" : "POST",
@@ -204,8 +248,8 @@ export function InvoiceBuilder({ invoiceId }: { invoiceId?: string }) {
       setTimeEntryIds(saved.timeEntryIds);
       setTimeEntriesDirty(false);
       toast.success(normalizedStatus === "VERZONDEN"
-        ? `${documentType === "OFFERTE" ? "Offerte" : "Factuur"} gemarkeerd als verzonden`
-        : `${documentType === "OFFERTE" ? "Offerte" : "Factuur"} opgeslagen`);
+        ? `${documentLabel(documentType)} gemarkeerd als verzonden`
+        : `${documentLabel(documentType)} opgeslagen`);
       if (download) {
         window.open(`/api/invoices/${saved.id}/pdf`, "_blank", "noopener,noreferrer");
       } else if (!invoice) {
@@ -226,15 +270,29 @@ export function InvoiceBuilder({ invoiceId }: { invoiceId?: string }) {
   }
 
   const currentStatus = invoice?.status || "CONCEPT";
+  const locked = Boolean(invoice) && currentStatus !== "CONCEPT";
+  const label = documentLabel(documentType);
   return (
     <>
       <PageHeader
-        title={invoice ? `${invoice.documentType === "OFFERTE" ? "Offerte" : "Factuur"} ${invoice.invoiceNumber}` : documentType === "OFFERTE" ? "Nieuwe offerte" : "Nieuwe factuur"}
+        title={invoice ? `${documentLabel(invoice.documentType)} ${invoice.invoiceNumber}` : `Nieuwe ${label.toLowerCase()}`}
         description="Controleer de gegevens en de live BTW-berekening."
         actions={<><Link href="/facturen"><Button variant="outline"><ArrowLeft />Overzicht</Button></Link>{invoice ? <InvoiceStatusBadge status={invoice.status} /> : null}</>}
       />
 
-      <div className="grid items-start gap-6 lg:grid-cols-[1fr_320px]">
+      {locked ? (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+          <p className="font-medium">Dit document is verzonden en daarom onveranderlijk.</p>
+          <p className="mt-1 text-amber-800">
+            Inhoudelijke correcties lopen via een creditnota.
+            {invoice?.documentType === "FACTUUR" ? (
+              <Link href={`/facturen/nieuw?type=creditnota&of=${invoice.id}`} className="ml-1 font-medium underline">Maak een creditnota voor {invoice.invoiceNumber}</Link>
+            ) : null}
+          </p>
+        </div>
+      ) : null}
+
+      <fieldset disabled={locked} className="grid items-start gap-6 lg:grid-cols-[1fr_320px]">
         <div className="grid gap-6">
           <Card>
             <CardHeader><CardTitle>Klant en datums</CardTitle></CardHeader>
@@ -249,9 +307,22 @@ export function InvoiceBuilder({ invoiceId }: { invoiceId?: string }) {
                   <Button type="button" variant="outline" onClick={() => setClientDialogOpen(true)}><UserPlus />Nieuwe klant</Button>
                 </div>
               </div>
-              <div className="grid gap-2 sm:col-span-2"><Label htmlFor="documentType">Documenttype</Label><Select id="documentType" disabled={Boolean(invoice)} value={documentType} onChange={(event) => { setDocumentType(event.target.value as DocumentType); setTimeEntryIds([]); setTimeEntriesDirty(false); }}><option value="FACTUUR">Factuur</option><option value="OFFERTE">Offerte</option></Select></div>
-              <div className="grid gap-2"><Label htmlFor="issueDate">{documentType === "OFFERTE" ? "Offertainedatum" : "Factuurdatum"}</Label><Input id="issueDate" type="date" value={issueDate} onChange={(event) => setIssueDate(event.target.value)} required /></div>
+              <div className="grid gap-2 sm:col-span-2"><Label htmlFor="documentType">Documenttype</Label><Select id="documentType" disabled={Boolean(invoice)} value={documentType} onChange={(event) => { setDocumentType(event.target.value as DocumentType); setTimeEntryIds([]); setTimeEntriesDirty(false); }}><option value="FACTUUR">Factuur</option><option value="OFFERTE">Offerte</option><option value="CREDITNOTA">Creditnota</option></Select></div>
+              {documentType === "CREDITNOTA" && !invoice ? (
+                <div className="grid gap-2 sm:col-span-2">
+                  <Label htmlFor="creditOf">Originele factuur</Label>
+                  <Select id="creditOf" value={creditOfId} onChange={(event) => applyCreditOriginal(event.target.value)}>
+                    <option value="">Selecteer de factuur om te crediteren…</option>
+                    {sentInvoices.map((entry) => <option key={entry.id} value={entry.id}>{entry.invoiceNumber} — {entry.client?.companyName ?? ""} ({formatCurrency(entry.totalCents)})</option>)}
+                  </Select>
+                  <p className="text-xs text-slate-500">Bij keuze worden klant en regels overgenomen met negatieve aantallen.</p>
+                </div>
+              ) : null}
+              <div className="grid gap-2"><Label htmlFor="issueDate">{documentType === "OFFERTE" ? "Offertedatum" : documentType === "CREDITNOTA" ? "Creditnotadatum" : "Factuurdatum"}</Label><Input id="issueDate" type="date" value={issueDate} onChange={(event) => setIssueDate(event.target.value)} required /></div>
               <div className="grid gap-2"><Label htmlFor="dueDate">{documentType === "OFFERTE" ? "Geldig tot" : "Vervaldatum"}</Label><Input id="dueDate" type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} required /></div>
+              {documentType !== "OFFERTE" ? (
+                <div className="grid gap-2 sm:col-span-2"><Label htmlFor="supplyDate">Leverdatum (optioneel, verplicht te vermelden als hij afwijkt)</Label><Input id="supplyDate" type="date" value={supplyDate} onChange={(event) => setSupplyDate(event.target.value)} /></div>
+              ) : null}
               {unbilled.length > 0 && documentType === "FACTUUR" ? (
                 <div className="flex flex-col gap-3 rounded-xl border border-sky-200 bg-sky-50 p-4 sm:col-span-2 sm:flex-row sm:items-center sm:justify-between">
                   <div><p className="text-sm font-medium text-sky-950">{unbilled.length} niet-gefactureerde urenregistraties</p><p className="text-xs text-sky-700">Importeer ze direct als factuurregels.</p></div>
@@ -273,9 +344,9 @@ export function InvoiceBuilder({ invoiceId }: { invoiceId?: string }) {
                   return (
                     <div key={item.key} className="grid grid-cols-12 items-end gap-2 rounded-xl border border-slate-200 p-3 sm:border-0 sm:p-0">
                       <div className="col-span-12 grid gap-1 sm:col-span-5"><Label className="sm:sr-only">Omschrijving</Label><Input value={item.description} onChange={(event) => updateItem(item.key, "description", event.target.value)} placeholder="Bijv. advieswerkzaamheden" /></div>
-                      <div className="col-span-4 grid gap-1 sm:col-span-2"><Label className="text-xs sm:sr-only">Aantal</Label><Input type="number" min="0" step="0.25" value={item.quantity} onChange={(event) => updateItem(item.key, "quantity", event.target.value)} className="text-right" /></div>
-                      <div className="col-span-4 grid gap-1 sm:col-span-2"><Label className="text-xs sm:sr-only">Prijs excl.</Label><Input type="number" min="0" step="0.01" value={item.unitPrice} onChange={(event) => updateItem(item.key, "unitPrice", event.target.value)} className="text-right" /></div>
-                      <div className="col-span-3 grid gap-1 sm:col-span-2"><Label className="text-xs sm:sr-only">BTW</Label><Select value={item.vatPercentage} onChange={(event) => updateItem(item.key, "vatPercentage", event.target.value)} className="text-right"><option value={21}>21%</option><option value={9}>9%</option><option value={0}>0%</option></Select></div>
+                      <div className="col-span-4 grid gap-1 sm:col-span-2"><Label className="text-xs sm:sr-only">Aantal</Label><Input type="number" min={documentType === "CREDITNOTA" ? undefined : "0"} step="0.25" value={item.quantity} onChange={(event) => updateItem(item.key, "quantity", event.target.value)} className="text-right" /></div>
+                      <div className="col-span-4 grid gap-1 sm:col-span-2"><Label className="text-xs sm:sr-only">Prijs excl.</Label><Input type="number" min={documentType === "CREDITNOTA" ? undefined : "0"} step="0.01" value={item.unitPrice} onChange={(event) => updateItem(item.key, "unitPrice", event.target.value)} className="text-right" /></div>
+                      <div className="col-span-3 grid gap-1 sm:col-span-2"><Label className="text-xs sm:sr-only">BTW</Label><Select value={item.vatCategory} onChange={(event) => updateItem(item.key, "vatCategory", event.target.value)} className="text-right">{VAT_CATEGORIES.map((category) => <option key={category} value={category}>{VAT_CATEGORY_LABELS[category]}</option>)}</Select></div>
                       <div className="col-span-1 flex justify-end"><Button type="button" variant="ghost" size="icon" onClick={() => setItems((current) => current.length === 1 ? current : current.filter((entry) => entry.key !== item.key))} disabled={items.length === 1} aria-label={`Regel ${index + 1} verwijderen`}><Trash2 /></Button></div>
                       <div className="col-span-12 text-right text-sm font-medium text-slate-700 sm:hidden">{formatCurrency(lineTotal)}</div>
                     </div>
@@ -300,6 +371,8 @@ export function InvoiceBuilder({ invoiceId }: { invoiceId?: string }) {
             <CardContent className="grid gap-3 text-sm">
               <div className="flex justify-between"><span className="text-slate-500">Subtotaal</span><span className="font-medium">{formatCurrency(totals.subtotalCents)}</span></div>
               {totals.vatBreakdown.map((entry) => <div key={entry.rate} className="flex justify-between"><span className="text-slate-500">BTW {entry.rate}%</span><span>{formatCurrency(entry.amountCents)}</span></div>)}
+              {hasReverseCharge ? <div className="flex justify-between text-xs text-slate-500"><span>BTW verlegd</span><span>afnemer is verschuldigd</span></div> : null}
+              {items.some((item) => item.vatCategory === "EXEMPT") ? <div className="flex justify-between text-xs text-slate-500"><span>Vrijgesteld van btw</span><span /></div> : null}
               <div className="mt-2 flex justify-between border-t border-slate-200 pt-4 text-lg font-bold text-slate-950"><span>Totaal</span><span>{formatCurrency(totals.totalCents)}</span></div>
             </CardContent>
           </Card>
@@ -309,18 +382,20 @@ export function InvoiceBuilder({ invoiceId }: { invoiceId?: string }) {
             <CardContent className="grid gap-3">
               {checks.map((check) => <div key={check.label} className="flex items-start gap-2 text-sm">{check.ok ? <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600" /> : <CircleAlert className="mt-0.5 size-4 shrink-0 text-orange-500" />}<span className={check.ok ? "text-slate-700" : "text-slate-500"}>{check.label}</span></div>)}
               {warnings.length > 0 ? <div className="rounded-lg bg-orange-50 p-3 text-xs leading-relaxed text-orange-800">{warnings.map((warning) => <p key={warning}>{warning}</p>)}</div> : null}
-              <p className="text-xs leading-relaxed text-slate-500">Het unieke oplopende factuurnummer wordt bij het opslaan automatisch toegewezen en gecontroleerd.</p>
+              <p className="text-xs leading-relaxed text-slate-500">Het unieke oplopende documentnummer wordt bij het opslaan automatisch toegewezen en gecontroleerd.</p>
             </CardContent>
           </Card>
         </div>
-      </div>
+      </fieldset>
 
       <div className="sticky bottom-24 z-20 mt-6 flex flex-col gap-2 rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-xl backdrop-blur sm:flex-row sm:justify-end" data-no-print>
-        <Button variant="outline" onClick={() => save(invoice ? currentStatus : "CONCEPT")} disabled={saving !== null || currentStatus === "BETAALD"}>{saving === (invoice ? currentStatus : "CONCEPT") ? <LoaderCircle className="animate-spin" /> : <Check />}{invoice ? "Wijzigingen opslaan" : "Opslaan als concept"}</Button>
+        {!locked ? (
+          <Button variant="outline" onClick={() => save(invoice ? currentStatus : "CONCEPT")} disabled={saving !== null || currentStatus === "BETAALD"}>{saving === (invoice ? currentStatus : "CONCEPT") ? <LoaderCircle className="animate-spin" /> : <Check />}{invoice ? "Wijzigingen opslaan" : "Opslaan als concept"}</Button>
+        ) : null}
         {currentStatus === "BETAALD" ? <span className="mr-auto self-center text-sm text-slate-500">Betaalde facturen zijn vergrendeld.</span> : null}
         <Button variant="outline" onClick={() => save(currentStatus, true)} disabled={saving !== null}>{saving === "pdf" ? <LoaderCircle className="animate-spin" /> : <Download />}Download PDF</Button>
         {currentStatus === "CONCEPT" ? <Button variant="primary" onClick={() => save("VERZONDEN")} disabled={saving !== null}>{saving === "VERZONDEN" ? <LoaderCircle className="animate-spin" /> : <Send />}Markeer als verzonden</Button> : null}
-        {documentType === "FACTUUR" && ["VERZONDEN", "TE_LAAT"].includes(currentStatus) ? <Button variant="primary" onClick={() => save("BETAALD")} disabled={saving !== null}><Check />Markeer als betaald</Button> : null}
+        {documentType !== "OFFERTE" && ["VERZONDEN", "TE_LAAT"].includes(currentStatus) ? <Button variant="primary" onClick={() => save("BETAALD")} disabled={saving !== null}><Check />{documentType === "CREDITNOTA" ? "Markeer als verrekend" : "Markeer als betaald"}</Button> : null}
       </div>
 
       <ClientFormDialog

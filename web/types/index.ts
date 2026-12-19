@@ -1,8 +1,25 @@
 export const INVOICE_STATUSES = ["CONCEPT", "VERZONDEN", "BETAALD", "TE_LAAT"] as const;
 export type InvoiceStatus = (typeof INVOICE_STATUSES)[number];
-export type DocumentType = "FACTUUR" | "OFFERTE";
+export type DocumentType = "FACTUUR" | "OFFERTE" | "CREDITNOTA";
 export type ExpenseStatus = "TE_CONTROLEREN" | "VERWERKT";
 export type VatPercentage = 0 | 9 | 21;
+
+/**
+ * BTW-categorie per factuurregel (NL wetsvereisten).
+ * STANDARD/REDUCED/ZERO hebben een percentage; EXEMPT (vrijgesteld, o.a. KOR)
+ * en REVERSE_CHARGE (BTW verlegd) hebben 0% maar vereisen een verplichte
+ * vermelding op de factuur.
+ */
+export const VAT_CATEGORIES = ["STANDARD", "REDUCED", "ZERO", "EXEMPT", "REVERSE_CHARGE"] as const;
+export type VatCategory = (typeof VAT_CATEGORIES)[number];
+
+export const VAT_CATEGORY_LABELS: Record<VatCategory, string> = {
+  STANDARD: "21% (standaard)",
+  REDUCED: "9% (verlaagd)",
+  ZERO: "0%",
+  EXEMPT: "Vrijgesteld van btw",
+  REVERSE_CHARGE: "BTW verlegd",
+};
 
 export interface ClientDTO {
   id: string;
@@ -26,6 +43,8 @@ export interface ProfileDTO {
   country: string;
   kvkNumber: string;
   vatId: string;
+  /** KOR toegepast: de onderneming is vrijgesteld van btw; BTW-id is dan optioneel. */
+  korApplied: boolean;
   iban: string;
   bic: string;
   email: string;
@@ -58,6 +77,7 @@ export interface InvoiceItemDTO {
   quantity: number;
   unitPriceCents: number;
   vatPercentage: VatPercentage;
+  vatCategory: VatCategory;
   lineTotalCents?: number;
 }
 
@@ -70,7 +90,12 @@ export interface InvoiceDTO {
   timeEntryIds: string[];
   issueDate: string;
   dueDate: string;
+  /** Datum van levering/dienst; verplicht te vermelden als hij afwijkt van de factuurdatum. */
+  supplyDate: string | null;
   documentType: DocumentType;
+  /** Bij een creditnota: verwijzing naar de originele factuur. */
+  creditOfId: string | null;
+  creditOfNumber: string | null;
   status: InvoiceStatus;
   paidAt: string | null;
   subtotalCents: number;

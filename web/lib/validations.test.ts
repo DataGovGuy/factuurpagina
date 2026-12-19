@@ -5,7 +5,7 @@ const validItem = {
   description: "Management fee januari",
   quantity: 1,
   unitPriceCents: 100000,
-  vatPercentage: 21,
+  vatCategory: "STANDARD",
 };
 
 describe("invoiceItemInputSchema", () => {
@@ -13,21 +13,19 @@ describe("invoiceItemInputSchema", () => {
     expect(invoiceItemInputSchema.parse(validItem)).toMatchObject(validItem);
   });
 
-  it.each([0, 9, 21])("accepteert btw-tarief %i%", (vatPercentage) => {
-    expect(invoiceItemInputSchema.parse({ ...validItem, vatPercentage }).vatPercentage).toBe(vatPercentage);
+  it.each(["STANDARD", "REDUCED", "ZERO", "EXEMPT", "REVERSE_CHARGE"] as const)(
+    "accepteert btw-categorie %s",
+    (vatCategory) => {
+      expect(invoiceItemInputSchema.parse({ ...validItem, vatCategory }).vatCategory).toBe(vatCategory);
+    },
+  );
+
+  it("weigert een onbekende btw-categorie", () => {
+    expect(() => invoiceItemInputSchema.parse({ ...validItem, vatCategory: "VERLAAGD" })).toThrow();
   });
 
-  it.each([5, 19, 20, 22])("weigert onwettig btw-tarief %i%", (vatPercentage) => {
-    expect(() => invoiceItemInputSchema.parse({ ...validItem, vatPercentage })).toThrow();
-  });
-
-  it("weigert negatieve bedragen en aantallen (creditnota's komen in een aparte flow)", () => {
-    expect(() => invoiceItemInputSchema.parse({ ...validItem, unitPriceCents: -100 })).toThrow();
-    expect(() => invoiceItemInputSchema.parse({ ...validItem, quantity: -1 })).toThrow();
+  it("weigert een aantal van nul en een lege omschrijving", () => {
     expect(() => invoiceItemInputSchema.parse({ ...validItem, quantity: 0 })).toThrow();
-  });
-
-  it("weigert een lege omschrijving", () => {
     expect(() => invoiceItemInputSchema.parse({ ...validItem, description: "  " })).toThrow();
   });
 });
@@ -48,13 +46,44 @@ describe("invoiceInputSchema", () => {
     expect(invoiceInputSchema.parse(validInvoice)).toMatchObject({ clientId: "klant-1" });
   });
 
-  it("weigert een factuur zonder regels", () => {
-    expect(() => invoiceInputSchema.parse({ ...validInvoice, items: [] })).toThrow();
+  it("weigert negatieve bedragen op een gewone factuur", () => {
+    expect(() =>
+      invoiceInputSchema.parse({ ...validInvoice, items: [{ ...validItem, unitPriceCents: -100 }] }),
+    ).toThrow();
+    expect(() =>
+      invoiceInputSchema.parse({ ...validInvoice, items: [{ ...validItem, quantity: -1 }] }),
+    ).toThrow();
   });
 
-  it("weigert een ongeldige datum", () => {
+  it("weigert een factuur zonder regels en ongeldige datums", () => {
+    expect(() => invoiceInputSchema.parse({ ...validInvoice, items: [] })).toThrow();
     expect(() => invoiceInputSchema.parse({ ...validInvoice, issueDate: "19-12-2026" })).toThrow();
     expect(() => invoiceInputSchema.parse({ ...validInvoice, issueDate: "2026-02-30" })).toThrow();
+  });
+
+  it("vereist een originele factuur en negatieve regels bij een creditnota", () => {
+    const creditItem = { ...validItem, quantity: -1 };
+    // Zonder verwijzing naar een originele factuur:
+    expect(() =>
+      invoiceInputSchema.parse({ ...validInvoice, documentType: "CREDITNOTA", items: [creditItem] }),
+    ).toThrow();
+    // Met verwijzing maar positieve regels:
+    expect(() =>
+      invoiceInputSchema.parse({
+        ...validInvoice,
+        documentType: "CREDITNOTA",
+        creditOfId: "factuur-1",
+        items: [validItem],
+      }),
+    ).toThrow();
+    // Geldige creditnota:
+    const parsed = invoiceInputSchema.parse({
+      ...validInvoice,
+      documentType: "CREDITNOTA",
+      creditOfId: "factuur-1",
+      items: [creditItem],
+    });
+    expect(parsed.documentType).toBe("CREDITNOTA");
   });
 });
 

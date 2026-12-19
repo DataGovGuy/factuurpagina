@@ -21,6 +21,7 @@ const emptyProfile: ProfileDTO = {
   country: "Nederland",
   kvkNumber: "",
   vatId: "",
+  korApplied: false,
   iban: "",
   bic: "",
   email: "",
@@ -85,7 +86,7 @@ export function SettingsView() {
 
   const checks = [
     { label: "Bedrijfsnaam en volledig adres", ok: Boolean(form.companyName && form.address && form.postalCode && form.city) },
-    { label: "KVK-nummer en BTW-id", ok: Boolean(form.kvkNumber && form.vatId) },
+    { label: "KVK-nummer en BTW-id (of KOR)", ok: Boolean(form.kvkNumber && (form.vatId || form.korApplied)) },
     { label: "IBAN voor betalingen", ok: Boolean(form.iban) },
     { label: "Standaard betalingstermijn", ok: form.paymentTermDays >= 0 },
   ];
@@ -107,6 +108,21 @@ export function SettingsView() {
               <Field label="Telefoon"><Input value={form.phone} onChange={(event) => update("phone", event.target.value)} /></Field>
               <Field label="KVK-nummer"><Input value={form.kvkNumber} onChange={(event) => update("kvkNumber", event.target.value)} /></Field>
               <Field label="BTW-id"><Input value={form.vatId} onChange={(event) => update("vatId", event.target.value)} placeholder="NL123456789B01" /></Field>
+              <Field label="KOR toegepast (vrijgesteld van btw)" className="sm:col-span-2">
+                <label className="flex items-start gap-3 text-sm text-slate-600">
+                  <input
+                    type="checkbox"
+                    checked={form.korApplied}
+                    onChange={(event) => update("korApplied", event.target.checked)}
+                    className="mt-1 size-4 accent-sky-600"
+                  />
+                  <span>
+                    Mijn onderneming valt onder de kleineondernemersregeling (KOR) en is vrijgesteld van btw.
+                    Het BTW-id is dan niet verplicht op facturen; gebruik bij factuurregels de categorie
+                    &quot;Vrijgesteld van btw&quot;.
+                  </span>
+                </label>
+              </Field>
             </CardContent>
           </Card>
 

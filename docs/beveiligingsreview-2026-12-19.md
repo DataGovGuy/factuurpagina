@@ -60,14 +60,23 @@ uitgesteld. Zie de PR's voor de daadwerkelijke wijzigingen.
 2. **Seed-guard**: er bestond al een `NODE_ENV`-guard; toegevoegd is een
    `DATABASE_URL`-check voor het resterende scenario.
 
-## Uitgesteld naar vervolgs-PR's (productbeslissing eigenaar)
+## Vervolg-PR's (productbeslissing eigenaar)
 
-- Verzonden facturen onveranderbaar maken + creditnota's (PR B).
-- BTW-categorieën: vrijgesteld/KOR, BTW verlegd, verplichte vermeldingen,
-  leverdatum, BTW-id optioneel bij KOR (PR B).
-- Uitnodigingsflow voor organisieleden met e-mailacceptatie (PR C).
-- AI/OCR-quotum per organisatie; OCR via de provider-agnostische AI-laag.
+- **PR B (deze branch)**: verzonden facturen onveranderbaar + creditnota's +
+  BTW-categorieën — gerealiseerd: vergrendeling na verzending (alleen status,
+  notities, betalingskenmerk), snapshot wordt nooit meer overschreven,
+  documenttype CREDITNOTA met negatieve bedragen en verplichte verwijzing naar
+  de originele factuur, nummerprefixen (OF-/CR-), BTW-categorieën per regel
+  (standaard/verlaagd/0%/vrijgesteld/verlegd) met verplichte vermeldingen op de
+  PDF, klant-BTW-nummer afgedwongen bij verlegging, KOR-vlag in het profiel
+  (BTW-id optioneel), leverdatum-veld. Migratie
+  `20261219183000_factuur_vergrendeling_creditnota_btw`.
+- **PR C**: uitnodigingsflow voor organisieleden met e-mailacceptatie.
+- Verder uitgesteld: AI/OCR-quotum per organisatie; OCR via de
+  provider-agnostische AI-laag.
 - `onDelete: Cascade` op facturen versus fiscale bewaarplicht (migratie).
 - Twee Prisma-schema's (SQLite/PostgreSQL) laten drift-en; CI-check of één
   schema.
 - Paginering van lijst-endpoints; tesseract cold starts.
+- Conceptdocumenten krijgen nog direct een definitief nummer (laag-risico
+  bevinding, bewust niet meegenomen).

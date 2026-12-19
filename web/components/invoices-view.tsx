@@ -107,12 +107,12 @@ export function InvoicesView() {
               <div className="flex flex-col gap-4 md:flex-row md:items-center">
                 <Link href={`/facturen/${invoice.id}`} className="flex min-w-0 flex-1 items-center gap-4">
                   <span className="hidden rounded-xl bg-slate-100 p-3 text-slate-600 sm:block"><FileText className="size-5" /></span>
-                  <span className="min-w-0"><span className="flex flex-wrap items-center gap-2"><span className="font-semibold text-slate-950">{invoice.invoiceNumber}</span>{invoice.documentType === "OFFERTE" ? <Badge variant="outline">Offerte</Badge> : null}<InvoiceStatusBadge status={invoice.status} /></span><span className="mt-1 block truncate text-sm text-slate-500">{invoice.client?.companyName} · {formatDate(invoice.issueDate)}</span></span>
+                  <span className="min-w-0"><span className="flex flex-wrap items-center gap-2"><span className="font-semibold text-slate-950">{invoice.invoiceNumber}</span>{invoice.documentType === "OFFERTE" ? <Badge variant="outline">Offerte</Badge> : invoice.documentType === "CREDITNOTA" ? <Badge variant="outline">Creditnota</Badge> : null}<InvoiceStatusBadge status={invoice.status} /></span><span className="mt-1 block truncate text-sm text-slate-500">{invoice.client?.companyName} · {formatDate(invoice.issueDate)}</span></span>
                 </Link>
                 <div className="flex items-center justify-between gap-4 md:justify-end">
                   <div className="md:text-right"><div className="font-semibold text-slate-950">{formatCurrency(invoice.totalCents)}</div><div className="text-xs text-slate-500">Vervalt {formatDate(invoice.dueDate)}</div></div>
                   <div className="flex items-center gap-1" data-no-print>
-                    {invoice.documentType === "FACTUUR" && ["VERZONDEN", "TE_LAAT"].includes(invoice.status) ? <Button variant="ghost" size="icon" onClick={() => markPaid(invoice)} title="Markeer als betaald"><Check /></Button> : null}
+                    {invoice.documentType !== "OFFERTE" && ["VERZONDEN", "TE_LAAT"].includes(invoice.status) ? <Button variant="ghost" size="icon" onClick={() => markPaid(invoice)} title={invoice.documentType === "CREDITNOTA" ? "Markeer als verrekend" : "Markeer als betaald"}><Check /></Button> : null}
                     <Button variant="ghost" size="icon" asChild title="Download PDF"><a href={`/api/invoices/${invoice.id}/pdf`} target="_blank" rel="noreferrer"><Download /></a></Button>
                     <Button variant="ghost" size="icon" asChild title="Bewerken"><Link href={`/facturen/${invoice.id}`}><Pencil /></Link></Button>
                     {invoice.status === "CONCEPT" ? <Button variant="ghost" size="icon" onClick={() => remove(invoice)} title="Verwijderen" className="text-red-600 hover:bg-red-50"><Trash2 /></Button> : null}
