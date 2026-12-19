@@ -50,8 +50,9 @@ Zonder deze variabele is koppelen voor iedereen uitgeschakeld.
 
 ## Preview-deployments maken
 
-Dit project maakt **geen** preview-deployments vanuit git-pushes of PR's:
-alle git-deploys gaan naar productie. Preview-deployments maak je met de
+Dit project maakt **geen** preview-deployments vanuit git-pushes of PR's.
+Alleen een push naar `main` deployt, en die gaat naar productie; een push
+naar een andere branch deployt niets. Preview-deployments maak je met de
 CLI vanuit een gelinkte repo:
 
 ```bash
@@ -62,6 +63,13 @@ npx vercel deploy --yes --prod   # productie
 
 Preview-URL's zijn beveiligd met Vercel Authentication (Deployment
 Protection); benader ze met `npx vercel curl <pad> --deployment <url>`.
+
+## Controles op pull requests
+
+Elke pull request draait `.github/workflows/verify-pull-request.yml`: lint,
+typecheck, tests en een volledige build. Deze workflow deployt niets, voert
+geen migraties uit en gebruikt geen secrets. Migraties moeten daarom nog
+steeds apart op de preview-database worden getest.
 
 ## Werkwijzen en lessen
 
