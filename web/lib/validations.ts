@@ -14,6 +14,24 @@ const dateString = z
     return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
   }, "Ongeldige datum");
 const money = z.coerce.number().int().min(0).max(1_000_000_000);
+
+/**
+ * Schema voor een gedeeltelijke wijziging: elk veld is optioneel en ontbrekende
+ * velden blijven weg. Gebruik dit in plaats van `.partial()`: Zod vult daarbij
+ * standaardwaarden alsnog in, waardoor een statuswijziging ongemerkt andere
+ * velden leegmaakte.
+ */
+function patchOf<T extends z.ZodRawShape>(schema: z.ZodObject<T>) {
+  const shape = Object.fromEntries(
+    Object.entries(schema.shape).map(([key, value]) => {
+      let field = value as z.ZodType;
+      while (field instanceof z.ZodDefault) field = field.unwrap() as z.ZodType;
+      return [key, field.optional()];
+    }),
+  );
+  return schema.extend(shape) as unknown as z.ZodType<Partial<z.output<z.ZodObject<T>>>>;
+}
+
 const vatCategory = z.enum(["STANDARD", "REDUCED", "ZERO", "EXEMPT", "REVERSE_CHARGE"]);
 
 export const clientInputSchema = z.object({
@@ -121,7 +139,7 @@ export const expenseInputSchema = z.object({
   notes: text(2000),
 });
 
-export const expensePatchSchema = expenseInputSchema.partial();
+export const expensePatchSchema = patchOf(expenseInputSchema);
 
 export const timeEntryInputSchema = z.object({
   clientId: z.string().min(1, "Selecteer een klant"),
@@ -133,7 +151,7 @@ export const timeEntryInputSchema = z.object({
   hourlyRateCents: money,
 }).strict();
 
-export const timeEntryPatchSchema = timeEntryInputSchema.partial();
+export const timeEntryPatchSchema = patchOf(timeEntryInputSchema);
 
 export const legalEntityInputSchema = z.object({
   name: z.string().trim().min(1, "Naam is verplicht").max(200),
@@ -146,7 +164,7 @@ export const legalEntityInputSchema = z.object({
   isDefault: z.boolean().default(false),
 });
 
-export const legalEntityPatchSchema = legalEntityInputSchema.partial();
+export const legalEntityPatchSchema = patchOf(legalEntityInputSchema);
 
 export const objectiveInputSchema = z.object({
   title: z.string().trim().min(1, "Titel is verplicht").max(200),
@@ -155,7 +173,7 @@ export const objectiveInputSchema = z.object({
   targetDate: dateString.nullable().optional(),
 });
 
-export const objectivePatchSchema = objectiveInputSchema.partial();
+export const objectivePatchSchema = patchOf(objectiveInputSchema);
 
 export const decisionInputSchema = z.object({
   title: z.string().trim().min(1, "Titel is verplicht").max(200),
