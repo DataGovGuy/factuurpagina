@@ -121,3 +121,13 @@ Opgeleverd: codebase-analyse, pragmatische doelarchitectuur, implementatieplan e
 - De Moneybird-adapter verifieert de verbinding; facturen pushen en betalingen synchroniseren vereisen eerst een sync-state-model (tegen duplicaten) en zijn bewust nog niet gebouwd.
 - Exact Online (OAuth-flow met callback-routes en token-refresh) en eBoekhouden hebben nog geen adapter; bankkoppelingen (PSD2) zijn gereserveerd als categorie.
 
+## Rebrand en nieuwe schil (Diploboard)
+
+- **Ronde 1** (PR #19): lint, typecheck, tests en build op elke pull request.
+- **Ronde 2** (PR #20): kleuren, lettertype en basiscomponenten.
+- **Ronde 3**: zijbalk op desktop en onderbalk met menu op telefoon. De cockpit
+  is de startpagina (`/`); `/cockpit` verwijst door. Het factuuroverzicht staat
+  op `/administratie`; alle andere URL's zijn gelijk gebleven. De structuur staat
+  in `web/lib/navigation.ts` en een test bewaakt dat elke route bij een actieve
+  module in het moduleregister hoort.
+- **Volgt**: cockpit als agenda, administratieschermen, daarna naam, e-mail en PDF.

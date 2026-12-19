@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import { Building2, CheckCircle2, LoaderCircle, UserPlus, Users, X } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/page-header";
@@ -48,6 +49,7 @@ type OrganizationData = {
 };
 
 export function OrganizationView() {
+  const router = useRouter();
   const [data, setData] = useState<OrganizationData | null>(null);
   const [loadError, setLoadError] = useState("");
   const [name, setName] = useState("");
@@ -105,6 +107,7 @@ export function OrganizationView() {
       await apiFetch("/api/organization", { method: "PATCH", body: JSON.stringify({ name }) });
       toast.success("Organisatienaam bijgewerkt");
       await load();
+      router.refresh();
     } catch (error) {
       setFormError(error instanceof Error ? error.message : "Opslaan mislukt");
     } finally {
@@ -177,6 +180,7 @@ export function OrganizationView() {
       });
       toast.success("Organisatie gewisseld");
       await load();
+      router.refresh();
     } catch (error) {
       setFormError(error instanceof Error ? error.message : "Wisselen mislukt");
     }

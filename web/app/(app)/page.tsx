@@ -1,5 +1,7 @@
-import { DashboardView } from "@/components/dashboard-view";
+import { CockpitView } from "@/components/cockpit-view";
 
-export default function DashboardPage() {
-  return <DashboardView />;
+export const metadata = { title: "Cockpit" };
+
+export default function HomePage() {
+  return <CockpitView />;
 }

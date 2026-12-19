@@ -1,8 +1,6 @@
-import { CockpitView } from "@/components/cockpit-view";
+import { redirect } from "next/navigation";
 
-export const dynamic = "force-dynamic";
-export const metadata = { title: "CEO Cockpit" };
-
+/** De cockpit is de startpagina; bestaande links en bladwijzers blijven werken. */
 export default function CockpitPage() {
-  return <CockpitView />;
+  redirect("/");
 }

@@ -74,7 +74,7 @@ export function legalWarnings(
   profile: (UserProfile & { korApplied?: boolean }) | null,
 ) {
   const warnings: string[] = [];
-  if (!profile?.companyName) warnings.push("Uw bedrijfsnaam ontbreekt in de instellingen.");
+  if (!profile?.companyName) warnings.push("Uw bedrijfsnaam ontbreekt bij Factuurgegevens.");
   if (!profile?.address || !profile?.postalCode || !profile?.city) warnings.push("Uw volledige adres ontbreekt.");
   if (!profile?.kvkNumber) warnings.push("Uw KVK-nummer ontbreekt.");
   // Bij KOR is de onderneming vrijgesteld van btw en is een BTW-id niet verplicht.

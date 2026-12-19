@@ -86,8 +86,8 @@ export function DashboardView() {
   return (
     <>
       <PageHeader
-        title="Overzicht"
-        description="Je administratie in één oogopslag."
+        title="Administratie"
+        description="Facturen, bonnen en uren in één oogopslag."
         actions={<Button variant="primary" asChild><Link href="/facturen/nieuw"><FilePlus2 />Nieuwe factuur</Link></Button>}
       />
       {!data ? <DashboardSkeleton /> : (
