@@ -1,0 +1,67 @@
+# Omgevingen en infrastructuur
+
+Dit document beschrijft hoe de Diplobots-app is hosted en welke databases
+per omgeving worden gebruikt. Stand: 19 december 2026.
+
+## Overzicht
+
+| Onderdeel | Productie | Preview |
+| --- | --- | --- |
+| URL | `factuurpagina.vercel.app` | `*.vercel.app` (met Vercel Authentication-beveiliging) |
+| Database (Neon-project `hidden-queen-87594577`) | `neondb` | `preview` (apart aangemaakt via `CREATE DATABASE`) |
+| E-mail | echt via Resend | `EMAIL_TRANSPORT=log` (geen echte mail, spaart quotum) |
+| AI (Mistral) | `AI_BASE_URL`/`AI_MODEL` gezet; `AI_API_KEY` door eigenaar toe te voegen | bewust niet geconfigureerd (eerlijke "niet geconfigureerd"-melding; voorkomt creditverbruik vanuit previews) |
+
+## Environmental Variablen per target (Vercel)
+
+De app leest exact twee database-variabelen:
+
+- `DATABASE_URL` — runtime (gepoolde connectie), zie `web/lib/prisma.ts`
+- `DATABASE_URL_UNPOOLED` — migraties (`prisma migrate deploy` in `vercel-build`), zie `web/prisma.postgresql.config.ts`
+
+Beide bestaan nu als **twee afzonderlijke env-vars met dezelfde key maar
+een ander target**:
+
+| Key | Target `production` | Target `preview` |
+| --- | --- | --- |
+| `DATABASE_URL` | pooled URL naar `neondb` | pooled URL naar `preview` |
+| `DATABASE_URL_UNPOOLED` | direct URL naar `neondb` | direct URL naar `preview` |
+| `EMAIL_TRANSPORT` | (niet gezet = default `resend`) | `log` |
+| `AI_BASE_URL` / `AI_MODEL` | gezet (Mistral) | niet gezet |
+| `AI_API_KEY` | door eigenaar toe te voegen | niet gezet |
+| `BETTER_AUTH_URL` / `NEXT_PUBLIC_APP_URL` | gezet | niet gezet (preview valt terug op automatische `VERCEL_URL`) |
+
+De door de Neon-integratie geïnjecteerde variabelen (`PGHOST`,
+`POSTGRES_URL`, `NEON_DATA_API_URL`, ...) worden door de app niet gelezen
+en zijn inert; bij een toekomstige opschoning kunnen ze per target worden
+Gesplitst of verwijderd.
+
+## Preview-deployments maken
+
+Dit project maakt **geen** preview-deployments vanuit git-pushes of PR's:
+alle git-deploys gaan naar productie. Preview-deployments maak je met de
+CLI vanuit een gelinkte repo:
+
+```bash
+npx vercel link --yes --scope datagovguys-projects --project factuurpagina
+npx vercel deploy --yes          # preview (gebruikt preview-env en preview-DB)
+npx vercel deploy --yes --prod   # productie
+```
+
+Preview-URL's zijn beveiligd met Vercel Authentication (Deployment
+Protection); benader ze met `npx vercel curl <pad> --deployment <url>`.
+
+## Werkwijzen en lessen
+
+- **Handmatige SQL en schematests altijd via `DATABASE_URL_UNPOOLED`**
+  (directe connectie), nooit via de gepoolde URL die de app gebruikt:
+  de Neon-pooler kan sessie-instellingen zoals `SET search_path` op een
+  backend laten hangen (incident 19 dec 2026).
+- **Migraties testen op echte PostgreSQL** voordat je merged: geïsoleerd
+  test-schema op de Neon-database via de unpooled connectie, mét
+  realistische testdata en een tweede run voor idempotentie. Zie
+  `docs/incident-2026-12-19-migratie.md`.
+- **Productiedata blijft in `neondb`**; de `preview`-database start leeg
+  (alleen schema via migraties) en bevat bewust géén persoonsgegevens.
+- Back-ups: vóór migratie-merges een dump maken (patroon: JSON-dump per
+  tabel via de `pg`-client met de unpooled URL).
