@@ -245,6 +245,7 @@ model Organization {
   decisions   Decision[]
   meetings    Meeting[]
   advices     Advice[]
+  integrationConnections IntegrationConnection[]
 
   @@map("organization")
 }
@@ -394,6 +395,23 @@ model Meeting {
 
   @@index([organizationId])
   @@map("meeting")
+}
+
+model IntegrationConnection {
+  id              String       @id @default(cuid())
+  organizationId  String
+  organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  integrationKey  String
+  status          String       @default("ACTIEF")
+  externalRef     String       @default("")
+  externalLabel   String       @default("")
+  createdBy       String
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  @@unique([organizationId, integrationKey])
+  @@index([organizationId])
+  @@map("integrationConnection")
 }
 
 model Advice {

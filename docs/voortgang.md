@@ -94,4 +94,30 @@ Opgeleverd: codebase-analyse, pragmatische doelarchitectuur, implementatieplan e
 - De context is een momentopname van max. 50 facturen/20 doelen/10 besluiten/20 documenten; document-inhouden worden niet aan de provider gevoerd (alleen metadata).
 - Prompt-injectie via organisatiefgegevens (bijv. klantnamen) is voor v1 een geaccepteerd risico: leden van de eigen organisatie worden vertrouwd; systeem-prompts instrueren de agent de context als data te behandelen.
 
-## Fase 5 — Integraties en uitbreiding — nog niet gestart
+## Fase 5 — Integraties en uitbreiding ✅ gebouwd en getest (PR in review, gestacked op fase 4)
+
+### Opgeleverd
+
+- **Integratiearchitectuur** (`docs/integratiearchitectuur.md` + code): registry in reviewbare code (`lib/integrations/registry.ts`), provider-contract (`IntegrationProvider` in `lib/integrations/server.ts`), adapters-register (`providers.ts`) en org-gebonden verbindingsmodel (`IntegrationConnection`, uniekeconstraint per organisatie+integratie). Migratie `20261219163000-integraties` rechtstreeks gegenereerd met `prisma migrate diff`.
+- **Eerste echte boekhoudkoppeling: Moneybird** (`lib/integrations/moneybird.ts`). Bearer-token-authenticatie tegen de publieke Moneybird-API v2 (endpoint geverifieerd tegen de officiële documentatie); bij koppelen verifieert de server de token én administratie voordat het verbindingsrecord wordt aangemaakt. Basis-URL overschrijfbaar via `MONEYBIRD_BASE_URL` voor stub-tests. **Exact Online** (OAuth 2.0) en **eBoekhouden** staan eerlijk op `planned` in het register.
+- **Veiligheid**: secrets uitsluitend in omgevingsvariabelen (nooit in database, client of logs); de API meldt alleen welke variabelenamen ontbreken; koppelen/verbreken alleen voor OWNER en ADMIN; cross-organisatie-toegang geeft 404; audit-events `INTEGRATION_CONNECTED`/`INTEGRATION_DISCONNECTED` zonder tokens.
+- **Scherm `/integraties`**: catalogus met per integratie de configuratiestatus per omgevingsvariabele (ingesteld/ontbreekt, zonder waarden), verbindingsstatus en koppel-/verbreekknoppen (alleen voor beheerders; anders zichtbaar maar uitgeschakeld met uitleg).
+- **Rol ADVISOR ("Externe adviseur")**: read-only zoals VIEWER, plus expliciet beperkt conform de doelarchitectuur — ziet geen ledenlijst (`GET /api/organization` filtert die voor ADVISOR) en mag niet koppelen. `requireWriter` gebruikt nu `canWrite()` zodat beide read-only rollen overal consistent worden tegengehouden.
+- **Moduleregister uitgebreid**: module `integraties` actief; de resterende CxO-domeinen (CMO, COO, CHRO, CTO) staan als eerlijke `planned`-modules in het register zodat de cockpit de volledige visie toont.
+
+### Tests (allemaal geslaagd)
+
+- `npm run build`, `npm run typecheck`, `npm run lint`: groen.
+- **45/45 e2e-tests** in drie fases tegen een lokale dev-server:
+  - **Zonder configuratie (25)**: catalogus met statussen, eerlijke 503 (alleen variabelenamen), 409 voor planned adapters, 404 onbekend, ADVISOR read-only + geen ledenlijst + wisselaar werkt, VIEWER nog steeds read-only, isolatie, anoniem 401.
+  - **Met Moneybird-stub (17)**: echte koppel-flow — stub ontving het verificatieverzoek met de juiste Bearer-token en endpoint, verbinding geregistreerd met externe referentie en naam, dubbel koppelen 409, catalogus toont verbinding, isolatie (B ziet/verbreekt niets van A), verbreken werkt, audit-events zonder token in metadata.
+  - **Met ongeldige token (3)**: eerlijke 502, geen verbinding geregistreerd.
+- Pagina-smoke-test: `/integraties` redirect anonieme bezoekers naar `/login` (307).
+- Onderweg gevonden en gefixt: de adapter las de base-URL-override uit het config-object dat alleen register-velden bevat, waardoor de verificatie naar de echte Moneybird-API ging; de override wordt nu direct uit `process.env` gelezen.
+
+### Bekende beperkingen (bewuste scope)
+
+- Credentials komen nu uit deployment-brede omgevingsvariabelen; voor echte multi-tenant SaaS moeten tokens per organisatie (versleuteld) opgeslagen kunnen worden — gedocumenteerd als vervolgstap in `docs/integratiearchitectuur.md`.
+- De Moneybird-adapter verifieert de verbinding; facturen pushen en betalingen synchroniseren vereisen eerst een sync-state-model (tegen duplicaten) en zijn bewust nog niet gebouwd.
+- Exact Online (OAuth-flow met callback-routes en token-refresh) en eBoekhouden hebben nog geen adapter; bankkoppelingen (PSD2) zijn gereserveerd als categorie.
+
