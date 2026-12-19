@@ -76,11 +76,35 @@ async function chatCompletion(
     );
   }
   const result = await response.json().catch(() => null);
-  const content = result?.choices?.[0]?.message?.content;
-  if (typeof content !== "string" || content.trim().length === 0) {
+  const content = extractTextContent(result?.choices?.[0]?.message?.content);
+  if (!content || content.trim().length === 0) {
     throw new HttpError(502, "De AI-service gaf een onleesbaar antwoord terug.");
   }
   return content;
+}
+
+/**
+ * Normaliseert de content van een chat-completion naar platte tekst.
+ * Providers verschillen hierin: de klassieke vorm is een string, terwijl
+ * nieuwere API's (o.a. Mistral) een array van onderdelen teruggeven waarin
+ * het eigenlijke antwoord in een onderdeel met type "text" staat — naast
+ * bijvoorbeeld een "thinking"-onderdeel met de redenering van het model.
+ */
+function extractTextContent(content: unknown): string | null {
+  if (typeof content === "string") return content;
+  if (Array.isArray(content)) {
+    const parts = content
+      .map((part: unknown) => {
+        if (typeof part === "string") return part;
+        if (part && typeof part === "object" && typeof (part as { text?: unknown }).text === "string") {
+          return (part as { text: string }).text;
+        }
+        return "";
+      })
+      .filter((text: string) => text.trim().length > 0);
+    return parts.length > 0 ? parts.join("\n") : null;
+  }
+  return null;
 }
 
 export async function generateAdvice(
