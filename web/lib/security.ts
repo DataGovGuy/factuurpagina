@@ -44,7 +44,9 @@ export type SecurityEventType =
   | "DECISION_DELETED"
   | "MEETING_CREATED"
   | "MEETING_COMPLETED"
-  | "MEETING_DELETED";
+  | "MEETING_DELETED"
+  | "INTEGRATION_CONNECTED"
+  | "INTEGRATION_DISCONNECTED";
 
 export async function logSecurityEvent({
   userId,

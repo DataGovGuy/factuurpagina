@@ -10,7 +10,7 @@ const updateSchema = z.object({
   name: z.string().trim().min(2, "De organisatienaam moet minimaal 2 tekens bevatten").max(120),
 });
 
-async function presentOrganization(organizationId: string, currentUserId: string) {
+async function presentOrganization(organizationId: string, currentUserId: string, role: string) {
   const organization = await prisma.organization.findUnique({
     where: { id: organizationId },
     include: {
@@ -41,7 +41,9 @@ async function presentOrganization(organizationId: string, currentUserId: string
       roleLabel: ROLE_LABELS[isRole(m.role) ? m.role : "VIEWER"] ?? m.role,
       isActive: m.organizationId === organizationId,
     })),
-    members: organization.memberships.map((m) => ({
+    // Externe adviseurs (ADVISOR) zien conform de doelarchitectuur geen
+    // ledenlijst; de organisatie- en wisselaarsgegevens blijven werken.
+    members: role === "ADVISOR" ? [] : organization.memberships.map((m) => ({
       membershipId: m.id,
       userId: m.userId,
       name: m.user.name,
@@ -57,7 +59,7 @@ async function presentOrganization(organizationId: string, currentUserId: string
 export async function GET() {
   try {
     const ctx = await requireUser();
-    return NextResponse.json(await presentOrganization(ctx.organizationId, ctx.userId));
+    return NextResponse.json(await presentOrganization(ctx.organizationId, ctx.userId, ctx.role));
   } catch (error) {
     return errorResponse(error);
   }

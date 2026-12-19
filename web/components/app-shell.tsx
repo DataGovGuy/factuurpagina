@@ -14,6 +14,7 @@ import {
   LogOut,
   MessagesSquare,
   Plus,
+  Plug,
   ReceiptText,
   ScanLine,
   Settings,
@@ -95,6 +96,11 @@ export function AppShell({ children, user }: {
             <span className="hidden sm:block">
               <Button variant="ghost" size="icon" asChild aria-label="Managementvergadering">
                 <Link href="/vergadering"><MessagesSquare /></Link>
+              </Button>
+            </span>
+            <span className="hidden sm:block">
+              <Button variant="ghost" size="icon" asChild aria-label="Integraties">
+                <Link href="/integraties"><Plug /></Link>
               </Button>
             </span>
             <Button variant="ghost" size="icon" asChild aria-label="Beveiliging">

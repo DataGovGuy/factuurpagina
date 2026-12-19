@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { ZodError } from "zod";
 import { getSessionUser } from "./auth";
 import { HttpError } from "./errors";
-import { requireOrgContext, type OrgContext, type Role } from "./organization";
+import { requireOrgContext, canWrite, type OrgContext, type Role } from "./organization";
 
 export { HttpError } from "./errors";
 
@@ -38,10 +38,10 @@ export async function requireUser(): Promise<RequestContext> {
   };
 }
 
-/** Variant die ook schrijftrechten afdwingt (VIEWER is read-only). */
+/** Variant die ook schrijftrechten afdwingt (VIEWER en ADVISOR zijn read-only). */
 export async function requireWriter(): Promise<RequestContext> {
   const ctx = await requireUser();
-  if (ctx.role === "VIEWER") {
+  if (!canWrite(ctx.role)) {
     throw new HttpError(403, "Je rol (alleen-lezen) staat deze wijziging niet toe.");
   }
   return ctx;
