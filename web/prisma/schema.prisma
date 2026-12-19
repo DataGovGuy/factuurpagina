@@ -8,21 +8,24 @@ datasource db {
 }
 
 model User {
-  id            String    @id @default(cuid())
-  name          String
-  email         String    @unique
-  emailVerified Boolean   @default(false)
-  image         String?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
-  sessions      Session[]
-  accounts      Account[]
-  profile       UserProfile?
-  clients       Client[]
-  invoices      Invoice[]
-  expenses      Expense[]
-  timeEntries   TimeEntry[]
-  counters      InvoiceCounter[]
+  id                String          @id @default(cuid())
+  name              String
+  email             String          @unique
+  emailVerified     Boolean         @default(false)
+  image             String?
+  twoFactorEnabled  Boolean         @default(false)
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  sessions          Session[]
+  accounts          Account[]
+  twoFactors        TwoFactor[]
+  securityEvents    SecurityEvent[]
+  profile           UserProfile?
+  clients           Client[]
+  invoices          Invoice[]
+  expenses          Expense[]
+  timeEntries       TimeEntry[]
+  counters          InvoiceCounter[]
 
   @@map("user")
 }
@@ -205,4 +208,55 @@ model InvoiceCounter {
   lastNumber   Int    @default(0)
 
   @@unique([userId, year, documentType])
+}
+
+model TwoFactor {
+  id                      String    @id @default(cuid())
+  secret                  String
+  backupCodes             String
+  userId                  String
+  user                    User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  verified                Boolean   @default(true)
+  failedVerificationCount Int       @default(0)
+  lockedUntil             DateTime?
+  createdAt               DateTime  @default(now())
+  updatedAt               DateTime  @updatedAt
+
+  @@index([secret])
+  @@index([userId])
+  @@map("twoFactor")
+}
+
+model RateLimit {
+  id          String @id @default(cuid())
+  key         String @unique
+  count       Int
+  lastRequest BigInt
+
+  @@map("rateLimit")
+}
+
+model LoginAttempt {
+  id             String    @id @default(cuid())
+  identifierHash String    @unique
+  failedCount    Int       @default(0)
+  lockedUntil    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@map("loginAttempt")
+}
+
+model SecurityEvent {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String
+  metadata  String?
+  ipAddress String?
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([type, createdAt])
+  @@map("securityEvent")
 }
