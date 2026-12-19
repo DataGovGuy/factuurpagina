@@ -41,7 +41,10 @@ export type SecurityEventType =
   | "OBJECTIVE_UPDATED"
   | "OBJECTIVE_DELETED"
   | "DECISION_CREATED"
-  | "DECISION_DELETED";
+  | "DECISION_DELETED"
+  | "MEETING_CREATED"
+  | "MEETING_COMPLETED"
+  | "MEETING_DELETED";
 
 export async function logSecurityEvent({
   userId,

@@ -64,6 +64,34 @@ Opgeleverd: codebase-analyse, pragmatische doelarchitectuur, implementatieplan e
 - Besluitlogboek is append-only in de UI (alleen aanmaken en verwijderen); wijzigen van een geregistreerd besluit gebeurt bewust niet.
 - Factuurnummering blijft per organisatie; koppeling aan een specifieke LegalEntity volgt in een latere fase.
 
-## Fase 4 — Virtueel managementteam — nog niet gestart
+## Fase 4 — Virtueel managementteam ✅ gebouwd en getest (PR in review, gestacked op fase 3)
+
+### Opgeleverd
+
+- **Agentframework** (`lib/agents.ts`): boardlid-definities in reviewbare code (net als het moduleregister), client-safe. Eerste twee boardleden: **CFO** (cashflow, debiteuren, BTW, kosten) en **strategisch adviseur** (koers, doelen, besluiten). System prompts verplichten Nederlands, uitsluitende reasoning over de aangeleverde context, JSON-antwoordvorm en bronvermelding.
+- **Provider-agnostische AI-laag** (`lib/ai/`): werkt met elke aanbieder die de OpenAI chat-completions-API spreekt (Mistral, OpenAI, OpenRouter, eigen gateway) via drie omgevingsvariabelen: `AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL` (gedocumenteerd in `.env.example`, standaard leeg). De sleutel blijft server-side. Zolang de configuratie ontbreekt geeft de run-route een eerlijke **503** — er wordt nooit een antwoord gesimuleerd.
+- **Organisatiecontext** (`lib/ai/context.ts`): de enige databron voor de agents — financiële momentopname (openstaande/vervallen/betaalde facturen), openstaande facturen, doelen, eerdere besluiten, documentarchief, juridische entiteiten en teamgrootte. Dezelfde data wordt als JSON-snapshot bij elk advies opgeslagen.
+- **Datamodel**: `Meeting` (vraag, deelnemende boardleden als JSON, status OPEN/AFGEROND, completedAt) en `Advice` (boardlid, inhoud, bronnen als JSON, context-snapshot, gebruikt model) — organisationscoped, cascade-delete. Migratie `20261219160000_ai_board_meetings_advices` rechtstreeks gegenereerd met `prisma migrate diff`.
+- **Controleerbare adviezen**: elk advies slaat de exacte context-snapshot en modelnaam op; de UI toont per advies de bronvermelding. Komt er geen valide JSON van de provider, dan wordt de ruwe tekst bewaard zónder verzonnen bronnen.
+- **API**: `GET /api/agents` (boardleden + configuratiestatus, geen geheimen), `GET/POST /api/meetings`, `GET/DELETE /api/meetings/[id]`, `POST /api/meetings/[id]/run` (alle boardleden parallel via `Promise.allSettled`; gedeeltelijk falen blokkeert de anderen niet; afgeronde vergadering herstarten geeft 409). Volgorde van checks: authenticatie → eigendomscheck (404) → AI-configuratie (503) — een kruis-organisatie-probe lekt zo niets.
+- **Schermen**: `/vergadering` (nieuwe vergadering met boardlid-selectie, eerlijke "nog niet geconfigureerd"-banner, eerdere vergaderingen) en `/vergadering/[id]` (vraag, start-knop, adviezen per boardlid met bronvermelding en modelvermelding). Header-icoon op desktop; module `ai-board` staat nu op `active` in het moduleregister.
+- **Audit**: MEETING_CREATED / MEETING_COMPLETED / MEETING_DELETED (alleen id's en aantallen, geen adviesinhoud).
+
+### Tests (allemaal geslaagd)
+
+- `npm run build`, `npm run typecheck`, `npm run lint`: groen.
+- **54/54 e2e-tests** in twee fases tegen een lokale dev-server:
+  - **Zonder AI-configuratie (23)**: agents-endpoint meldt `configured: false`, vergadering-CRUD, validatie (400), run geeft eerlijke 503 en vergadering blijft OPEN, organisatie-isolatie (404 op detail/run/delete), VIEWER read-only (403), anoniem 401, delete.
+  - **Met stub-LLM (31)**: echte flow tegen een lokale OpenAI-compatibele stub — beide adviezen opgeslagen met geparseerde bronnen, model vastgelegd, context-snapshot in de database, stub ontving de echte system- en user-prompts (met organisatiecontext en de vraag), `response_format: json_object` gezet, API-key alleen naar de provider; fallback-pad (gewone tekst → bewaard zonder verzonnen bronnen); faalpad (provider 500 → 502, vergadering blijft OPEN, niets opgeslagen); 409 bij herstart; isolatie van adviezen; audit-events.
+- Pagina-smoke-test: `/vergadering` en `/vergadering/[id]` redirecten anoniem naar `/login` (307).
+- Onderweg gevonden en gefixt: de run-route checkte oorspronkelijk de AI-configuratie vóór de eigendomscheck (cross-org 503 i.p.v. 404); de volgorde is nu authenticatie → 404 → 503.
+
+### Bekende beperkingen (bewuste scope)
+
+- Zonder AI-sleutel werkt alles behalve het laten geven van adviezen; de gebruiker moet zelf `AI_BASE_URL`/`AI_API_KEY`/`AI_MODEL` bij de hostingprovider instellen (bewust open gelaten in afwachting van een providerkeuze).
+- Geen streaming of tussentijdse voortgang; een vergadering duurt zo lang als de traagste provider-call (timeout 60 s per call, route maxDuration 60).
+- Geen rate limiting op de run-route beyond de rol-check (writers binnen een organisatie worden vertrouwd); kostenbeheersing per organisatie is een vervolgstap.
+- De context is een momentopname van max. 50 facturen/20 doelen/10 besluiten/20 documenten; document-inhouden worden niet aan de provider gevoerd (alleen metadata).
+- Prompt-injectie via organisatiefgegevens (bijv. klantnamen) is voor v1 een geaccepteerd risico: leden van de eigen organisatie worden vertrouwd; systeem-prompts instrueren de agent de context als data te behandelen.
 
 ## Fase 5 — Integraties en uitbreiding — nog niet gestart
