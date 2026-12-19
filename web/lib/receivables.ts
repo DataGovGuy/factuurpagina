@@ -1,8 +1,8 @@
 import { dayKey } from "./dates";
 
 /**
- * Debiteurencijfers voor de cockpit en het administratie-overzicht. Beide
- * schermen gebruiken deze functie, zodat ze altijd dezelfde bedragen tonen.
+ * Debiteurencijfers voor de cockpit, het administratie-overzicht en de
+ * relaties. Alle schermen gebruiken deze functie, zodat ze altijd dezelfde bedragen tonen.
  * Alle bedragen zijn inclusief btw. Creditnota's hebben een negatief totaal:
  * - van een openstaande factuur gaan de verzonden creditnota's af;
  * - een open creditnota op een al betaalde factuur is geld dat nog terug moet
@@ -44,9 +44,9 @@ export function summarizeReceivables<T extends ReceivableDocument>(documents: T[
   const overdue = payable
     .filter((item) => item.dueDay < today)
     .sort((a, b) => a.dueDay.localeCompare(b.dueDay));
-  const receivedThisYear = [...invoices, ...otherCredits].filter(
-    (document) =>
-      document.status === "BETAALD" && document.paidAt !== null && dayKey(document.paidAt).startsWith(year),
+  const received = [...invoices, ...otherCredits].filter((document) => document.status === "BETAALD");
+  const receivedThisYear = received.filter(
+    (document) => document.paidAt !== null && dayKey(document.paidAt).startsWith(year),
   );
 
   const total = (items: { amountCents: number }[]) => items.reduce((sum, item) => sum + item.amountCents, 0);
@@ -56,6 +56,7 @@ export function summarizeReceivables<T extends ReceivableDocument>(documents: T[
     overdueCents: total(overdue),
     overdueCount: overdue.length,
     overdue,
+    receivedCents: received.reduce((sum, document) => sum + document.totalCents, 0),
     receivedThisYearCents: receivedThisYear.reduce((sum, document) => sum + document.totalCents, 0),
   };
 }

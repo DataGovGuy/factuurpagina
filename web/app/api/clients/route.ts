@@ -1,10 +1,21 @@
 import { NextResponse } from "next/server";
 import { errorResponse, requireUser, requireWriter } from "@/lib/api";
 import { prisma } from "@/lib/prisma";
+import { summarizeReceivables, type ReceivableDocument } from "@/lib/receivables";
 import { clientInputSchema } from "@/lib/validations";
 
 const clientInclude = {
-  invoices: { select: { documentType: true, status: true, totalCents: true, dueDate: true } },
+  invoices: { 
+    select: {
+      id: true,
+      documentType: true,
+      status: true,
+      dueDate: true,
+      paidAt: true,
+      totalCents: true,
+      creditOfId: true,
+    },
+  },
 } as const;
 
 function presentClient(client: {
@@ -17,8 +28,9 @@ function presentClient(client: {
   city: string;
   kvkNumber: string;
   vatNumber: string;
-  invoices: { documentType: string; status: string; totalCents: number; dueDate: Date }[];
+  invoices: ReceivableDocument[];
 }) {
+  const receivables = summarizeReceivables(client.invoices);
   return {
     id: client.id,
     companyName: client.companyName,
@@ -29,12 +41,8 @@ function presentClient(client: {
     city: client.city,
     kvkNumber: client.kvkNumber,
     vatNumber: client.vatNumber,
-    totalRevenueCents: client.invoices
-      .filter((invoice) => invoice.documentType === "FACTUUR" && invoice.status === "BETAALD")
-      .reduce((sum, invoice) => sum + invoice.totalCents, 0),
-    outstandingCents: client.invoices
-      .filter((invoice) => invoice.documentType === "FACTUUR" && (invoice.status === "VERZONDEN" || invoice.status === "TE_LAAT"))
-      .reduce((sum, invoice) => sum + invoice.totalCents, 0),
+    receivedCents: receivables.receivedCents,
+    outstandingCents: receivables.openCents,
   };
 }
 

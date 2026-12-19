@@ -220,10 +220,10 @@ function CommonFields({ idPrefix, clients, clientId, setClientId, projectName, s
 }) {
   return (
     <div className="grid gap-4">
-      <div className="grid gap-2"><Label>Klant</Label><Select value={clientId} onChange={(event) => setClientId(event.target.value)} disabled={disabled}><option value="">Selecteer klant…</option>{clients.map((client) => <option key={client.id} value={client.id}>{client.companyName}</option>)}</Select></div>
-      <div className="grid gap-2"><Label>Project (optioneel)</Label><Input value={projectName} onChange={(event) => setProjectName(event.target.value)} disabled={disabled} /></div>
-      <div className="grid gap-2"><Label>Omschrijving</Label><Input id={`${idPrefix}-description`} value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Waar heb je aan gewerkt?" disabled={disabled} /></div>
-      <div className="grid gap-2"><Label>Uurtarief (EUR)</Label><Input type="number" min="0" step="0.01" value={hourlyRate} onChange={(event) => setHourlyRate(event.target.value)} disabled={disabled} /></div>
+      <div className="grid gap-2"><Label htmlFor={`${idPrefix}-client`}>Klant</Label><Select id={`${idPrefix}-client`} value={clientId} onChange={(event) => setClientId(event.target.value)} disabled={disabled}><option value="">Selecteer klant…</option>{clients.map((client) => <option key={client.id} value={client.id}>{client.companyName}</option>)}</Select></div>
+      <div className="grid gap-2"><Label htmlFor={`${idPrefix}-project`}>Project (optioneel)</Label><Input id={`${idPrefix}-project`} value={projectName} onChange={(event) => setProjectName(event.target.value)} disabled={disabled} /></div>
+      <div className="grid gap-2"><Label htmlFor={`${idPrefix}-description`}>Omschrijving</Label><Input id={`${idPrefix}-description`} value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Waar heb je aan gewerkt?" disabled={disabled} /></div>
+      <div className="grid gap-2"><Label htmlFor={`${idPrefix}-rate`}>Uurtarief (EUR)</Label><Input id={`${idPrefix}-rate`} type="number" min="0" step="0.01" value={hourlyRate} onChange={(event) => setHourlyRate(event.target.value)} disabled={disabled} /></div>
     </div>
   );
 }

@@ -134,4 +134,6 @@ Opgeleverd: codebase-analyse, pragmatische doelarchitectuur, implementatieplan e
   verlopen doelen, open vragen aan het managementteam en te controleren bonnen.
   Cockpit en administratie rekenen openstaand en ontvangen nu met dezelfde
   functie (`web/lib/receivables.ts`), na aftrek van creditnota's.
-- **Volgt**: administratieschermen, daarna naam, e-mail en PDF.
+- **Ronde 5**: administratieschermen: facturen als tabel (lijst op telefoon), rustiger
+  overzicht, en bedragen per relatie na aftrek van creditnota's.
+- **Volgt**: naam, e-mail en PDF.
