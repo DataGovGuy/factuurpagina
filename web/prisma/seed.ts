@@ -3,7 +3,7 @@ import { createInvoice, updateInvoice } from "../lib/invoices";
 import { prisma } from "../lib/prisma";
 import { ensureDefaultOrganization } from "../lib/organization";
 
-const demoEmail = "demo@factuurpagina.nl";
+const demoEmail = "demo@diploboard.example";
 const demoPassword = "Demo1234!";
 
 function isoDate(date: Date) {

@@ -3,7 +3,7 @@ import { prisma } from "./prisma";
 import { isRole, type Role } from "./roles";
 
 /**
- * Organisatielaag (tenant) van het Diplobots-platformfundament — server-kant.
+ * Organisatielaag (tenant) van het Diploboard-platformfundament — server-kant.
  * Zie ADR-0003 (rollen), ADR-0009 (organisatie als tenant) en ADR-0010 (backfill).
  * Rol-constanten staan in ./roles (ook bruikbaar in client-componenten).
  */

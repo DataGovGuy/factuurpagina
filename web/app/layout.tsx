@@ -4,8 +4,8 @@ import "@fontsource-variable/schibsted-grotesk";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "Factuurpagina", template: "%s · Factuurpagina" },
-  description: "Facturatie, uitgaven en urenregistratie voor Nederlandse zzp'ers en het mkb.",
+  title: { default: "Diploboard", template: "%s · Diploboard" },
+  description: "CEO-cockpit voor Nederlandse ondernemers: koers, besluiten, dossier en administratie op één plek.",
 };
 
 export const viewport: Viewport = {
