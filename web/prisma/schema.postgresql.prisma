@@ -238,6 +238,7 @@ model Organization {
   createdAt   DateTime       @default(now())
   updatedAt   DateTime       @updatedAt
   memberships Membership[]
+  invitations OrganizationInvitation[]
   profiles    UserProfile[]
   clients     Client[]
   invoices    Invoice[]
@@ -436,4 +437,20 @@ model Advice {
   @@index([meetingId])
   @@index([organizationId])
   @@map("advice")
+}
+
+model OrganizationInvitation {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  email          String
+  role           String       @default("VIEWER")
+  tokenHash      String       @unique
+  expiresAt      DateTime
+  createdBy      String
+  acceptedAt     DateTime?
+  createdAt      DateTime     @default(now())
+
+  @@index([organizationId])
+  @@map("organizationInvitation")
 }

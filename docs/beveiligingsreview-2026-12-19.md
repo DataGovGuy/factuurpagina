@@ -71,7 +71,15 @@ uitgesteld. Zie de PR's voor de daadwerkelijke wijzigingen.
   PDF, klant-BTW-nummer afgedwongen bij verlegging, KOR-vlag in het profiel
   (BTW-id optioneel), leverdatum-veld. Migratie
   `20261219183000_factuur_vergrendeling_creditnota_btw`.
-- **PR C**: uitnodigingsflow voor organisieleden met e-mailacceptatie.
+- **PR C (deze branch)**: uitnodigingsflow voor leden — gerealiseerd:
+  nieuw model `OrganizationInvitation` (migratie
+  `20261219190000_organization_invitations`), eenmalige verlopende tokens
+  (7 dagen, alleen SHA-256-hash in de database), e-mailtemplate met
+  acceptatielink, acceptatiepagina `/uitnodiging`, intrekbare openstaande
+  uitnodigingen in de organisatie-UI. De oude direct-toevoeg-route
+  (`POST /api/organization/members`) is verwijderd: niemand wordt meer
+  zonder toestemming lid en e-mail-enumeratie is weg (neutrale response).
+  Acceptatie vereist een ingelogde gebruiker met het uitnodigingsadres.
 - Verder uitgesteld: AI/OCR-quotum per organisatie; OCR via de
   provider-agnostische AI-laag.
 - `onDelete: Cascade` op facturen versus fiscale bewaarplicht (migratie).

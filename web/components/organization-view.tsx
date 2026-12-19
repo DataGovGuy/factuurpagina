@@ -24,6 +24,15 @@ type Member = {
   createdAt: string;
 };
 
+type Invitation = {
+  id: string;
+  email: string;
+  role: string;
+  roleLabel: string;
+  expiresAt: string;
+  createdAt: string;
+};
+
 type OrganizationData = {
   organization: { id: string; name: string };
   role: string;
@@ -43,9 +52,10 @@ export function OrganizationView() {
   const [loadError, setLoadError] = useState("");
   const [name, setName] = useState("");
   const [savingName, setSavingName] = useState(false);
-  const [memberEmail, setMemberEmail] = useState("");
-  const [memberRole, setMemberRole] = useState<Role>("FINANCE");
-  const [addingMember, setAddingMember] = useState(false);
+  const [inviteEmail, setInviteEmail] = useState("");
+  const [inviteRole, setInviteRole] = useState<Role>("FINANCE");
+  const [inviting, setInviting] = useState(false);
+  const [invitations, setInvitations] = useState<Invitation[]>([]);
   const [formError, setFormError] = useState("");
 
   const canManage = data?.role === "OWNER" || data?.role === "ADMIN";
@@ -61,6 +71,15 @@ export function OrganizationView() {
     }
   }, []);
 
+  const loadInvitations = useCallback(async () => {
+    try {
+      const result = await apiFetch<Invitation[]>("/api/organization/invitations");
+      setInvitations(result);
+    } catch {
+      setInvitations([]);
+    }
+  }, []);
+
   useEffect(() => {
     let active = true;
     apiFetch<OrganizationData>("/api/organization")
@@ -68,6 +87,7 @@ export function OrganizationView() {
         if (!active) return;
         setData(result);
         setName(result.organization.name);
+        if (result.role === "OWNER" || result.role === "ADMIN") void loadInvitations();
       })
       .catch((error) => {
         if (active) setLoadError(error instanceof Error ? error.message : "Laden mislukt");
@@ -75,7 +95,7 @@ export function OrganizationView() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [loadInvitations]);
 
   async function saveName(event: FormEvent) {
     event.preventDefault();
@@ -92,22 +112,34 @@ export function OrganizationView() {
     }
   }
 
-  async function addMember(event: FormEvent) {
+
+  async function inviteMember(event: FormEvent) {
     event.preventDefault();
-    setAddingMember(true);
+    setInviting(true);
     setFormError("");
     try {
-      await apiFetch("/api/organization/members", {
+      const result = await apiFetch<{ message: string }>("/api/organization/invitations", {
         method: "POST",
-        body: JSON.stringify({ email: memberEmail, role: memberRole }),
+        body: JSON.stringify({ email: inviteEmail, role: inviteRole }),
       });
-      toast.success("Lid toegevoegd aan de organisatie");
-      setMemberEmail("");
-      await load();
+      toast.success(result.message);
+      setInviteEmail("");
+      await loadInvitations();
     } catch (error) {
-      setFormError(error instanceof Error ? error.message : "Toevoegen mislukt");
+      setFormError(error instanceof Error ? error.message : "Uitnodigen mislukt");
     } finally {
-      setAddingMember(false);
+      setInviting(false);
+    }
+  }
+
+  async function revokeInvitation(invitation: Invitation) {
+    setFormError("");
+    try {
+      await apiFetch(`/api/organization/invitations/${invitation.id}`, { method: "DELETE" });
+      toast.success(`Uitnodiging voor ${invitation.email} ingetrokken`);
+      await loadInvitations();
+    } catch (error) {
+      setFormError(error instanceof Error ? error.message : "Intrekken mislukt");
     }
   }
 
@@ -271,37 +303,60 @@ export function OrganizationView() {
             </ul>
 
             {canManage ? (
-              <form onSubmit={addMember} className="grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
-                <p className="flex items-center gap-2 text-sm font-medium text-slate-900">
-                  <UserPlus className="size-4" /> Bestaande gebruiker toevoegen
-                </p>
-                <p className="text-xs text-slate-500">
-                  De gebruiker moet al een account hebben (geregistreerd en geverifieerd). Uitnodigen van nieuwe gebruikers per e-mail volgt in een volgende fase.
-                </p>
-                <div className="flex flex-wrap items-end gap-3">
-                  <div className="grid min-w-56 flex-1 gap-2">
-                    <Label htmlFor="member-email">E-mailadres</Label>
-                    <Input id="member-email" type="email" value={memberEmail} onChange={(event) => setMemberEmail(event.target.value)} placeholder="naam@bedrijf.nl" required />
-                  </div>
+              <>
+                {invitations.length > 0 ? (
                   <div className="grid gap-2">
-                    <Label htmlFor="member-role">Rol</Label>
-                    <select
-                      id="member-role"
-                      value={memberRole}
-                      onChange={(event) => setMemberRole(event.target.value as Role)}
-                      className="h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm"
-                    >
-                      {ROLES.map((role) => (
-                        <option key={role} value={role}>{ROLE_LABELS[role]}</option>
+                    <p className="text-sm font-medium text-slate-900">Openstaande uitnodigingen ({invitations.length})</p>
+                    <ul className="grid gap-2">
+                      {invitations.map((invitation) => (
+                        <li key={invitation.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3">
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-medium text-slate-900">{invitation.email}</p>
+                            <p className="truncate text-xs text-slate-500">
+                              Rol: {invitation.roleLabel} · verloopt {new Date(invitation.expiresAt).toLocaleDateString("nl-NL")}
+                            </p>
+                          </div>
+                          <Button variant="ghost" size="icon" onClick={() => revokeInvitation(invitation)} aria-label={`Uitnodiging voor ${invitation.email} intrekken`}>
+                            <X className="size-4" />
+                          </Button>
+                        </li>
                       ))}
-                    </select>
+                    </ul>
                   </div>
-                  <Button type="submit" variant="primary" disabled={addingMember}>
-                    {addingMember ? <LoaderCircle className="animate-spin" /> : null}
-                    Toevoegen
-                  </Button>
-                </div>
-              </form>
+                ) : null}
+                <form onSubmit={inviteMember} className="grid gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+                  <p className="flex items-center gap-2 text-sm font-medium text-slate-900">
+                    <UserPlus className="size-4" /> Gebruiker uitnodigen
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    De ontvanger krijgt een e-mail met een eenmalige link (7 dagen geldig) en accepteert zelf.
+                    Zonder acceptatie wordt niemand lid; of er al een account bestaat wordt niet prijsgegeven.
+                  </p>
+                  <div className="flex flex-wrap items-end gap-3">
+                    <div className="grid min-w-56 flex-1 gap-2">
+                      <Label htmlFor="invite-email">E-mailadres</Label>
+                      <Input id="invite-email" type="email" value={inviteEmail} onChange={(event) => setInviteEmail(event.target.value)} placeholder="naam@bedrijf.nl" required />
+                    </div>
+                    <div className="grid gap-2">
+                      <Label htmlFor="invite-role">Rol</Label>
+                      <select
+                        id="invite-role"
+                        value={inviteRole}
+                        onChange={(event) => setInviteRole(event.target.value as Role)}
+                        className="h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm"
+                      >
+                        {ROLES.filter((role) => role !== "OWNER" || data?.role === "OWNER").map((role) => (
+                          <option key={role} value={role}>{ROLE_LABELS[role]}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <Button type="submit" variant="primary" disabled={inviting}>
+                      {inviting ? <LoaderCircle className="animate-spin" /> : null}
+                      Uitnodigen
+                    </Button>
+                  </div>
+                </form>
+              </>
             ) : (
               <p className="flex items-center gap-2 text-sm text-slate-500">
                 <CheckCircle2 className="size-4" /> Alleen eigenaren en beheerders kunnen leden beheren.
