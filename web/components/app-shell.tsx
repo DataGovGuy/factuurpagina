@@ -148,7 +148,7 @@ export function AppShell({ children, user, activeOrganization, organizations, ca
         <div className="min-w-0">{organizationSwitcher}</div>
       </header>
 
-      <main id="inhoud" tabIndex={-1} className="min-w-0 flex-1 outline-none">
+      <main id="inhoud" tabIndex={-1} className="relative min-w-0 flex-1 outline-none">
         <div className="mx-auto w-full max-w-6xl px-4 pb-32 pt-6 sm:px-6 sm:pt-8 lg:px-10 lg:pb-12 lg:pt-10">{children}</div>
       </main>
 
