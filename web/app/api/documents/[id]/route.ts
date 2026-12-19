@@ -14,8 +14,13 @@ export async function DELETE(_request: Request, { params }: Context) {
       where: { id, organizationId: ctx.organizationId },
     });
     if (!existing) throw new HttpError(404, "Document niet gevonden");
-    await deleteUpload(ctx, existing.url);
+    // Eerst het DB-record verwijderen, daarna pas het bestand (review 2026-12-19):
+    // faalt het verwijderen van het bestand, dan blijft hooguit een wees-bestand
+    // over in plaats van een record dat naar een ontbrekend bestand wijst.
     await prisma.document.delete({ where: { id } });
+    await deleteUpload(ctx, existing.url).catch((error: unknown) => {
+      console.error("Bestand verwijderen mislukt (record is al weg)", { documentId: id, error });
+    });
     await logSecurityEvent({
       userId: ctx.userId,
       type: "DOC_DELETED",

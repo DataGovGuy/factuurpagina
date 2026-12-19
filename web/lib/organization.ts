@@ -52,20 +52,6 @@ export async function requireOrgContext(userId: string, preferredOrganizationId?
   return ctx;
 }
 
-/** Gooit een HttpError als de rol niet mag schrijven. */
-export function assertCanWrite(role: Role) {
-  if (role === "VIEWER") {
-    throw new HttpError(403, "Je rol (alleen-lezen) staat deze wijziging niet toe.");
-  }
-}
-
-/** Gooit een HttpError als de rol geen leden mag beheren. */
-export function assertCanManageMembers(role: Role) {
-  if (role !== "OWNER" && role !== "ADMIN") {
-    throw new HttpError(403, "Alleen eigenaren en beheerders kunnen leden beheren.");
-  }
-}
-
 /**
  * Maakt een standaardorganisatie met OWNER-membership voor een gebruiker.
  * Idempotent: als de gebruiker al een membership heeft gebeurt er niets.

@@ -33,8 +33,20 @@ een ander target**:
 
 De door de Neon-integratie geïnjecteerde variabelen (`PGHOST`,
 `POSTGRES_URL`, `NEON_DATA_API_URL`, ...) worden door de app niet gelezen
-en zijn inert; bij een toekomstige opschoning kunnen ze per target worden
-Gesplitst of verwijderd.
+en zijn inert. Na de beveiligingsreview van 2026-12-19 staan ze alleen nog
+op target `production` (voorheen ook op `preview` en `development`, waardoor
+productie-credentials in preview-builds en `vercel env pull` terechtkwamen).
+Hetzelfde geldt voor de `AWS_*`- en `NEON_AI_GATEWAY_*`-variabelen.
+
+`BETTER_AUTH_SECRET` is na die review gesplitst: productie houdt de
+oorspronkelijke secret, `preview` en `development` hebben een eigen
+secret gekregen. Bestaande preview-sessies zijn daardoor eenmalig
+ongeldig.
+
+Het koppelen van integraties (`POST /api/integrations/[key]/connect`)
+is default-deny: alleen organisaties waarvan het ID in
+`INTEGRATION_CONNECT_ALLOWLIST` (komma-gescheiden) staat mogen koppelen.
+Zonder deze variabele is koppelen voor iedereen uitgeschakeld.
 
 ## Preview-deployments maken
 

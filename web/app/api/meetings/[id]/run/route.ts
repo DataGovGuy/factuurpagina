@@ -41,6 +41,9 @@ export async function POST(_request: Request, { params }: Context) {
     if (meeting.status === "AFGEROND") {
       throw new HttpError(409, "Deze vergadering is al afgerond. Start een nieuwe vergadering voor een nieuwe ronde.");
     }
+    if (meeting.status === "BEZIG") {
+      throw new HttpError(409, "Deze vergadering wordt al uitgevoerd. Wacht tot de ronde klaar is.");
+    }
 
     let agentKeys: string[] = [];
     try {
@@ -58,6 +61,17 @@ export async function POST(_request: Request, { params }: Context) {
 
     const context = await buildOrganizationContext(ctx.organizationId, ctx.organizationName);
     const contextSnapshot = JSON.stringify(context);
+
+    // Atomair claimen (review 2026-12-19): alleen de request die de status
+    // van OPEN naar BEZIG zet voert de ronde uit. Zo voorkomen we dat twee
+    // gelijktijdige klikken dubbele AI-rondes en dubbele kosten veroorzaken.
+    const claim = await prisma.meeting.updateMany({
+      where: { id: meeting.id, organizationId: ctx.organizationId, status: "OPEN" },
+      data: { status: "BEZIG" },
+    });
+    if (claim.count === 0) {
+      throw new HttpError(409, "Deze vergadering wordt al uitgevoerd of is al afgerond.");
+    }
 
     // Alle boardleden tegelijk aan het werk; een storing bij één lid
     // blokkeert de anderen niet.
@@ -105,6 +119,11 @@ export async function POST(_request: Request, { params }: Context) {
     }
 
     if (stored.length === 0) {
+      // Totale mislukking: claim terugdraaien zodat opnieuw proberen kan.
+      await prisma.meeting.updateMany({
+        where: { id: meeting.id, status: "BEZIG" },
+        data: { status: "OPEN" },
+      });
       throw new HttpError(
         502,
         `Geen enkel boardlid kon een advies geven: ${failures.map((failure) => failure.error).join("; ")}`,

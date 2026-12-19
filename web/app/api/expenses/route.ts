@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
-import { errorResponse, requireUser, requireWriter } from "@/lib/api";
+import { errorResponse, HttpError, requireUser, requireWriter } from "@/lib/api";
 import { prisma } from "@/lib/prisma";
 import { presentExpense } from "@/lib/serializers";
+import { isOwnedUploadUrl } from "@/lib/storage";
 import { expenseInputSchema } from "@/lib/validations";
 
 export async function GET() {
@@ -21,6 +22,11 @@ export async function POST(request: Request) {
   try {
     const ctx = await requireWriter();
     const input = expenseInputSchema.parse(await request.json());
+    // Alleen eigen uploads als bon-url toestaan (review 2026-12-19): voorkomt
+    // dat leden willekeurige externe URL's delen die collega's openen.
+    if (input.receiptImageUrl && !isOwnedUploadUrl(ctx, input.receiptImageUrl)) {
+      throw new HttpError(400, "Ongeldige bon-url: alleen eigen geuploade bestanden zijn toegestaan.");
+    }
     const expense = await prisma.expense.create({
       data: {
         ...input,

@@ -12,16 +12,12 @@ import {
 } from "./email";
 import {
   clearFailedLogins,
+  getAuthSecret,
   getLoginLockSeconds,
   logSecurityEvent,
   registerFailedLogin,
 } from "./security";
 import { ensureDefaultOrganization } from "./organization";
-
-const localSecret = "local-only-secret-with-at-least-32-characters";
-if (!process.env.BETTER_AUTH_SECRET && process.env.NODE_ENV === "production") {
-  throw new Error("BETTER_AUTH_SECRET ontbreekt");
-}
 
 function requestIp(request?: Request) {
   return request?.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || null;
@@ -134,7 +130,7 @@ const authAuditHook = createAuthMiddleware(async (ctx) => {
 
 export const auth = betterAuth({
   appName: "Factuurpagina",
-  secret: process.env.BETTER_AUTH_SECRET || localSecret,
+  secret: getAuthSecret(),
   baseURL: process.env.BETTER_AUTH_URL || process.env.NEXT_PUBLIC_APP_URL,
   database: prismaAdapter(prisma, { provider: databaseProvider }),
   emailAndPassword: {

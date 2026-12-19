@@ -5,7 +5,14 @@ const email = z.union([z.literal(""), z.string().trim().email("Ongeldig e-mailad
 const dateString = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/, "Gebruik een geldige datum")
-  .refine((value) => !Number.isNaN(new Date(`${value}T12:00:00`).getTime()), "Ongeldige datum");
+  .refine((value) => {
+    const date = new Date(`${value}T12:00:00`);
+    if (Number.isNaN(date.getTime())) return false;
+    // JS rolt ongeldige datums door (bijv. 30 februari -> 2 maart);
+    // vergelijk daarom de afzonderlijke componenten (test 2026-12-19).
+    const [year, month, day] = value.split("-").map(Number);
+    return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
+  }, "Ongeldige datum");
 const money = z.coerce.number().int().min(0).max(1_000_000_000);
 const vatPercentage = z.union([z.literal(0), z.literal(9), z.literal(21)]);
 

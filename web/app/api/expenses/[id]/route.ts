@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { errorResponse, HttpError, requireWriter } from "@/lib/api";
 import { prisma } from "@/lib/prisma";
 import { presentExpense } from "@/lib/serializers";
+import { isOwnedUploadUrl } from "@/lib/storage";
 import { expensePatchSchema } from "@/lib/validations";
 
 type Context = { params: Promise<{ id: string }> };
@@ -13,6 +14,9 @@ export async function PATCH(request: Request, { params }: Context) {
     const input = expensePatchSchema.parse(await request.json());
     const existing = await prisma.expense.findFirst({ where: { id, organizationId: ctx.organizationId } });
     if (!existing) throw new HttpError(404, "Uitgave niet gevonden");
+    if (input.receiptImageUrl && !isOwnedUploadUrl(ctx, input.receiptImageUrl)) {
+      throw new HttpError(400, "Ongeldige bon-url: alleen eigen geuploade bestanden zijn toegestaan.");
+    }
     const amountExclCents = input.amountExclCents ?? existing.amountExclCents;
     const vatAmountCents = input.vatAmountCents ?? existing.vatAmountCents;
     const expense = await prisma.expense.update({

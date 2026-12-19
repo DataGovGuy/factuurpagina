@@ -35,6 +35,7 @@ export async function POST(request: Request) {
     response.cookies.set(ACTIVE_ORG_COOKIE, membership.organizationId, {
       httpOnly: true,
       sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
       path: "/",
       maxAge: 60 * 60 * 24 * 365,
     });
