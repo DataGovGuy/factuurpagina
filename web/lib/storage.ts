@@ -2,7 +2,17 @@ import { randomUUID } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { get, put } from "@vercel/blob";
-import { HttpError } from "./api";
+import { HttpError } from "./errors";
+
+/**
+ * Upload-opslag, gescoped op organisatie (tenant) zodat leden van dezelfde
+ * organisatie bestanden delen en organisaties strikt gescheiden blijven.
+ *
+ * Legacy: uploads van vóór de organisatielaag staan onder een userId-prefix.
+ * Die blijven leesbaar voor de oorspronkelijke uploader via de fallback in
+ * readUpload/isOwnedUploadUrl. Nieuwe uploads gebruiken altijd de
+ * organizationId-prefix.
+ */
 
 const maxBytes = 8 * 1024 * 1024;
 const extensions: Record<string, string> = {
@@ -34,20 +44,31 @@ function blobStoreId() {
   return storeId;
 }
 
-export function isOwnedUploadUrl(userId: string, url: string, imagesOnly = false) {
-  const match = /^\/api\/uploads\/([^/]+)\/([a-f0-9-]+)\.(jpg|png|webp|pdf)$/.exec(url);
-  return Boolean(match && match[1] === userId && (!imagesOnly || match[3] !== "pdf"));
+export type StorageActor = { userId: string; organizationId: string };
+
+function isValidFilename(filename: string) {
+  return /^[a-f0-9-]+\.(jpg|png|webp|pdf)$/.test(filename);
 }
 
-export async function saveUpload(userId: string, file: File) {
+/** Mag deze actor deze upload-URL gebruiken (eigen organisatie, of legacy eigen bestand)? */
+export function isOwnedUploadUrl(actor: StorageActor, url: string, imagesOnly = false) {
+  const match = /^\/api\/uploads\/([^/]+)\/([a-f0-9-]+)\.(jpg|png|webp|pdf)$/.exec(url);
+  if (!match) return false;
+  const ownerKey = match[1];
+  const allowed = ownerKey === actor.organizationId || ownerKey === actor.userId;
+  return Boolean(allowed && (!imagesOnly || match[3] !== "pdf"));
+}
+
+export async function saveUpload(actor: StorageActor, file: File) {
   if (file.size > maxBytes) throw new HttpError(400, "Bestand is groter dan 8 MB");
   const extension = extensions[file.type];
   if (!extension) throw new HttpError(400, "Alleen JPG, PNG, WebP en PDF zijn toegestaan");
   const filename = `${randomUUID()}.${extension}`;
   const data = Buffer.from(await file.arrayBuffer());
+  const ownerKey = actor.organizationId;
 
   if (usesBlobStorage()) {
-    await put(`${userId}/${filename}`, data, {
+    await put(`${ownerKey}/${filename}`, data, {
       access: "private",
       contentType: file.type,
       storeId: blobStoreId(),
@@ -56,22 +77,23 @@ export async function saveUpload(userId: string, file: File) {
       cacheControlMaxAge: 3600,
     });
   } else {
-    const directory = path.join(/*turbopackIgnore: true*/ storageRoot(), userId);
+    const directory = path.join(/*turbopackIgnore: true*/ storageRoot(), ownerKey);
     await mkdir(directory, { recursive: true });
     await writeFile(path.join(/*turbopackIgnore: true*/ directory, filename), data, { flag: "wx" });
   }
 
-  return `/api/uploads/${userId}/${filename}`;
+  return `/api/uploads/${ownerKey}/${filename}`;
 }
 
-export async function readUpload(userId: string, ownerId: string, filename: string) {
-  if (ownerId !== userId || !/^[a-f0-9-]+\.(jpg|png|webp|pdf)$/.test(filename)) {
+export async function readUpload(actor: StorageActor, ownerKey: string, filename: string) {
+  const allowed = ownerKey === actor.organizationId || ownerKey === actor.userId;
+  if (!allowed || !isValidFilename(filename)) {
     throw new HttpError(404, "Bestand niet gevonden");
   }
   const extension = filename.split(".").pop() || "";
 
   if (usesBlobStorage()) {
-    const result = await get(`${ownerId}/${filename}`, {
+    const result = await get(`${ownerKey}/${filename}`, {
       access: "private",
       storeId: blobStoreId(),
     });
@@ -83,7 +105,7 @@ export async function readUpload(userId: string, ownerId: string, filename: stri
   }
 
   try {
-    const data = await readFile(path.join(/*turbopackIgnore: true*/ storageRoot(), ownerId, filename));
+    const data = await readFile(path.join(/*turbopackIgnore: true*/ storageRoot(), ownerKey, filename));
     return { data, contentType: contentTypes[extension] };
   } catch {
     throw new HttpError(404, "Bestand niet gevonden");

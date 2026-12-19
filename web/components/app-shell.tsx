@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import {
+  Building2,
   Clock3,
   FilePlus2,
   FileText,
@@ -69,6 +70,9 @@ export function AppShell({ children, user }: {
               <div className="text-sm font-medium text-slate-900">{user.name}</div>
               <div className="text-xs text-slate-500">{user.email}</div>
             </div>
+            <Button variant="ghost" size="icon" asChild aria-label="Organisatie">
+              <Link href="/organisatie"><Building2 /></Link>
+            </Button>
             <Button variant="ghost" size="icon" asChild aria-label="Beveiliging">
               <Link href="/beveiliging"><ShieldCheck /></Link>
             </Button>

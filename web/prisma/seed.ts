@@ -1,6 +1,7 @@
 import { auth } from "../lib/auth";
 import { createInvoice, updateInvoice } from "../lib/invoices";
 import { prisma } from "../lib/prisma";
+import { ensureDefaultOrganization } from "../lib/organization";
 
 const demoEmail = "demo@factuurpagina.nl";
 const demoPassword = "Demo1234!";
@@ -57,12 +58,14 @@ async function main() {
     select: { id: true },
   });
   const user = existingUser ?? (await createDemoUser());
+  const membership = await ensureDefaultOrganization(user.id, { organizationName: "Noordstar Studio B.V." });
+  const actor = { userId: user.id, organizationId: membership.organizationId };
 
-  await prisma.invoice.deleteMany({ where: { userId: user.id } });
-  await prisma.expense.deleteMany({ where: { userId: user.id } });
-  await prisma.timeEntry.deleteMany({ where: { userId: user.id } });
-  await prisma.client.deleteMany({ where: { userId: user.id } });
-  await prisma.invoiceCounter.deleteMany({ where: { userId: user.id } });
+  await prisma.invoice.deleteMany({ where: { organizationId: actor.organizationId } });
+  await prisma.expense.deleteMany({ where: { organizationId: actor.organizationId } });
+  await prisma.timeEntry.deleteMany({ where: { organizationId: actor.organizationId } });
+  await prisma.client.deleteMany({ where: { organizationId: actor.organizationId } });
+  await prisma.invoiceCounter.deleteMany({ where: { organizationId: actor.organizationId } });
 
   const profileData = {
     companyName: "Noordstar Studio B.V.",
@@ -81,8 +84,8 @@ async function main() {
     defaultHourlyRateCents: 8500,
   };
   await prisma.userProfile.upsert({
-    where: { userId: user.id },
-    create: { ...profileData, userId: user.id },
+    where: { organizationId: actor.organizationId },
+    create: { ...profileData, userId: user.id, organizationId: actor.organizationId },
     update: profileData,
   });
 
@@ -120,10 +123,10 @@ async function main() {
   ];
   const clients = [];
   for (const data of clientData) {
-    clients.push(await prisma.client.create({ data: { ...data, userId: user.id } }));
+    clients.push(await prisma.client.create({ data: { ...data, userId: user.id, organizationId: actor.organizationId } }));
   }
 
-  const paidInvoice = await createInvoice(user.id, {
+  const paidInvoice = await createInvoice(actor, {
     clientId: clients[0].id,
     issueDate: isoDate(daysFromNow(-75)),
     dueDate: isoDate(daysFromNow(-45)),
@@ -137,8 +140,8 @@ async function main() {
       { description: "Workshops en alignment", quantity: 2, unitPriceCents: 45000, vatPercentage: 21 },
     ],
   });
-  await updateInvoice(paidInvoice.id, user.id, { status: "BETAALD" });
-  await createInvoice(user.id, {
+  await updateInvoice(paidInvoice.id, actor, { status: "BETAALD" });
+  await createInvoice(actor, {
     clientId: clients[1].id,
     issueDate: isoDate(daysFromNow(-45)),
     dueDate: isoDate(daysFromNow(-10)),
@@ -152,7 +155,7 @@ async function main() {
       { description: "Reiskosten", quantity: 1, unitPriceCents: 8750, vatPercentage: 9 },
     ],
   });
-  await createInvoice(user.id, {
+  await createInvoice(actor, {
     clientId: clients[2].id,
     issueDate: isoDate(daysFromNow(-12)),
     dueDate: isoDate(daysFromNow(18)),
@@ -165,7 +168,7 @@ async function main() {
       { description: "Financieel en operationeel advies", quantity: 6.5, unitPriceCents: 11000, vatPercentage: 21 },
     ],
   });
-  await createInvoice(user.id, {
+  await createInvoice(actor, {
     clientId: clients[0].id,
     issueDate: isoDate(new Date()),
     dueDate: isoDate(daysFromNow(30)),
@@ -178,7 +181,7 @@ async function main() {
       { description: "Ontwerp sprint website", quantity: 1, unitPriceCents: 245000, vatPercentage: 21 },
     ],
   });
-  await createInvoice(user.id, {
+  await createInvoice(actor, {
     clientId: clients[2].id,
     issueDate: isoDate(daysFromNow(-5)),
     dueDate: isoDate(daysFromNow(25)),
@@ -205,6 +208,7 @@ async function main() {
     await prisma.timeEntry.create({
       data: {
         userId: user.id,
+        organizationId: actor.organizationId,
         clientId: entry.clientId,
         projectName: entry.projectName,
         description: entry.description,
@@ -221,6 +225,7 @@ async function main() {
   await prisma.timeEntry.create({
     data: {
       userId: user.id,
+      organizationId: actor.organizationId,
       clientId: clients[0].id,
       projectName: "Website",
       description: "Live designreview met klant",
@@ -238,6 +243,7 @@ async function main() {
     await prisma.expense.create({
       data: {
         userId: user.id,
+        organizationId: actor.organizationId,
         supplier: expense.supplier,
         date: daysFromNow(-expense.daysAgo),
         amountExclCents: expense.amountExclCents,

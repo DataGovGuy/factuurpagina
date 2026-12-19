@@ -16,7 +16,7 @@ const changePasswordSchema = z.object({
 
 export async function POST(request: Request) {
   try {
-    const user = await requireUser();
+    const ctx = await requireUser();
     const input = changePasswordSchema.parse(await request.json());
     const requestHeaders = await headers();
 
@@ -33,8 +33,8 @@ export async function POST(request: Request) {
       returnHeaders: true,
     });
 
-    await logSecurityEvent({ userId: user.id, type: "AUTH_PASSWORD_CHANGED" });
-    await sendPasswordChangedEmail({ to: user.email, name: user.name });
+    await logSecurityEvent({ userId: ctx.user.id, type: "AUTH_PASSWORD_CHANGED" });
+    await sendPasswordChangedEmail({ to: ctx.user.email, name: ctx.user.name });
 
     const response = NextResponse.json({ status: true });
     for (const cookie of result.headers.getSetCookie()) {

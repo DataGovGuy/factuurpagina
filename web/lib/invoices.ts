@@ -1,4 +1,4 @@
-import { HttpError } from "./api";
+import { HttpError } from "./errors";
 import { prisma } from "./prisma";
 import { Prisma } from "./generated/prisma/client";
 import type { Client, UserProfile } from "./generated/prisma/client";
@@ -8,6 +8,13 @@ import type { invoiceInputSchema, invoicePatchSchema } from "./validations";
 import { calculateTotals } from "./totals";
 
 export { calculateTotals } from "./totals";
+
+/**
+ * De actor die een actie uitvoert: de ingelogde gebruiker plus de organisatie
+ * (tenant) waarin hij werkt. Alle data-toegang scopet op organizationId;
+ * userId wordt meegeschreven als audit-informatie (wie maakte het aan).
+ */
+export type Actor = { userId: string; organizationId: string };
 
 export const invoiceInclude = {
   client: true,
@@ -173,8 +180,13 @@ export function presentInvoice(invoice: InvoiceWithRelations, profile?: UserProf
   };
 }
 
-export async function ensureProfile(userId: string) {
-  return prisma.userProfile.upsert({ where: { userId }, create: { userId }, update: {} });
+/** Het bedrijfsprofiel hoort bij de organisatie (tenant), niet bij één user. */
+export async function ensureProfile(actor: Actor) {
+  return prisma.userProfile.upsert({
+    where: { organizationId: actor.organizationId },
+    create: { userId: actor.userId, organizationId: actor.organizationId },
+    update: {},
+  });
 }
 
 function asDate(value: string) {
@@ -202,12 +214,12 @@ function assertTotals(totals: Totals) {
 
 async function highestExistingNumber(
   tx: Prisma.TransactionClient,
-  userId: string,
+  organizationId: string,
   year: number,
   documentType: DocumentType,
 ) {
   const documents = await tx.invoice.findMany({
-    where: { userId, documentType, invoiceNumber: { startsWith: `${year}-` } },
+    where: { organizationId, documentType, invoiceNumber: { startsWith: `${year}-` } },
     select: { invoiceNumber: true },
   });
   return documents.reduce((highest, document) => {
@@ -218,26 +230,28 @@ async function highestExistingNumber(
 
 async function findOrBackfillCounter(
   tx: Prisma.TransactionClient,
-  userId: string,
+  actor: Actor,
   year: number,
   documentType: DocumentType,
 ) {
   const existing = await tx.invoiceCounter.findUnique({
-    where: { userId_year_documentType: { userId, year, documentType } },
+    where: { organizationId_year_documentType: { organizationId: actor.organizationId, year, documentType } },
   });
   if (existing) return existing;
-  const lastNumber = await highestExistingNumber(tx, userId, year, documentType);
-  return tx.invoiceCounter.create({ data: { userId, year, documentType, lastNumber } });
+  const lastNumber = await highestExistingNumber(tx, actor.organizationId, year, documentType);
+  return tx.invoiceCounter.create({
+    data: { userId: actor.userId, organizationId: actor.organizationId, year, documentType, lastNumber },
+  });
 }
 
 async function allocateInvoiceNumber(
   tx: Prisma.TransactionClient,
-  userId: string,
+  actor: Actor,
   year: number,
   documentType: DocumentType,
 ) {
-  const counter = await findOrBackfillCounter(tx, userId, year, documentType);
-  const highest = await highestExistingNumber(tx, userId, year, documentType);
+  const counter = await findOrBackfillCounter(tx, actor, year, documentType);
+  const highest = await highestExistingNumber(tx, actor.organizationId, year, documentType);
   const nextNumber = Math.max(counter.lastNumber, highest) + 1;
   const updated = await tx.invoiceCounter.updateMany({
     where: { id: counter.id, lastNumber: counter.lastNumber },
@@ -249,7 +263,7 @@ async function allocateInvoiceNumber(
 
 async function markTimeEntriesBilled(
   tx: Prisma.TransactionClient,
-  userId: string,
+  actor: Actor,
   clientId: string,
   invoiceId: string,
   ids: string[],
@@ -259,7 +273,7 @@ async function markTimeEntriesBilled(
   const result = await tx.timeEntry.updateMany({
     where: {
       id: { in: uniqueIds },
-      userId,
+      organizationId: actor.organizationId,
       clientId,
       isBilled: false,
       invoiceId: null,
@@ -310,14 +324,14 @@ function itemCreateData(totals: Totals) {
   }));
 }
 
-export async function createInvoice(userId: string, input: InvoiceInput) {
+export async function createInvoice(actor: Actor, input: InvoiceInput) {
   if (input.status === "BETAALD") {
     throw new HttpError(400, "Een document kan niet direct als betaald worden aangemaakt.");
   }
   assertTimeLinks(input.documentType, input.timeEntryIds);
-  const client = await prisma.client.findFirst({ where: { id: input.clientId, userId } });
+  const client = await prisma.client.findFirst({ where: { id: input.clientId, organizationId: actor.organizationId } });
   if (!client) throw new HttpError(404, "Klant niet gevonden");
-  const profile = await ensureProfile(userId);
+  const profile = await ensureProfile(actor);
   const issueDate = asDate(input.issueDate);
   const dueDate = input.dueDate ? asDate(input.dueDate) : addDays(issueDate, profile.paymentTermDays);
   const totals = calculateTotals(input.items);
@@ -326,7 +340,7 @@ export async function createInvoice(userId: string, input: InvoiceInput) {
   const invoice = await prisma.$transaction(async (tx) => {
     const invoiceNumber = await allocateInvoiceNumber(
       tx,
-      userId,
+      actor,
       issueDate.getFullYear(),
       input.documentType,
     );
@@ -337,7 +351,8 @@ export async function createInvoice(userId: string, input: InvoiceInput) {
     }
     const created = await tx.invoice.create({
       data: {
-        userId,
+        userId: actor.userId,
+        organizationId: actor.organizationId,
         clientId: client.id,
         invoiceNumber,
         issueDate,
@@ -355,7 +370,7 @@ export async function createInvoice(userId: string, input: InvoiceInput) {
       include: invoiceInclude,
     });
     if (input.documentType === "FACTUUR") {
-      await markTimeEntriesBilled(tx, userId, client.id, created.id, input.timeEntryIds);
+      await markTimeEntriesBilled(tx, actor, client.id, created.id, input.timeEntryIds);
       if (input.timeEntryIds.length) {
         return tx.invoice.findFirstOrThrow({ where: { id: created.id }, include: invoiceInclude });
       }
@@ -365,15 +380,15 @@ export async function createInvoice(userId: string, input: InvoiceInput) {
   return presentInvoice(invoice, profile);
 }
 
-export async function updateInvoice(id: string, userId: string, input: InvoicePatch) {
-  const existing = await prisma.invoice.findFirst({ where: { id, userId }, include: invoiceInclude });
+export async function updateInvoice(id: string, actor: Actor, input: InvoicePatch) {
+  const existing = await prisma.invoice.findFirst({ where: { id, organizationId: actor.organizationId }, include: invoiceInclude });
   if (!existing) throw new HttpError(404, "Document niet gevonden");
   if (existing.status === "BETAALD") throw new HttpError(409, "Betaalde facturen zijn vergrendeld.");
   const documentType = existing.documentType as DocumentType;
   assertTimeLinks(documentType, input.timeEntryIds);
-  const profile = await ensureProfile(userId);
+  const profile = await ensureProfile(actor);
   const client = input.clientId
-    ? await prisma.client.findFirst({ where: { id: input.clientId, userId } })
+    ? await prisma.client.findFirst({ where: { id: input.clientId, organizationId: actor.organizationId } })
     : existing.client;
   if (!client) throw new HttpError(404, "Klant niet gevonden");
   const issueDate = input.issueDate ? asDate(input.issueDate) : existing.issueDate;
@@ -395,7 +410,7 @@ export async function updateInvoice(id: string, userId: string, input: InvoicePa
   const relinkRequired = input.timeEntryIds !== undefined || client.id !== existing.clientId;
 
   const invoice = await prisma.$transaction(async (tx) => {
-    const current = await tx.invoice.findFirst({ where: { id, userId }, include: invoiceInclude });
+    const current = await tx.invoice.findFirst({ where: { id, organizationId: actor.organizationId }, include: invoiceInclude });
     if (!current) throw new HttpError(404, "Document niet gevonden");
     if (current.updatedAt.getTime() !== existing.updatedAt.getTime()) {
       throw new HttpError(409, "Dit document is ondertussen gewijzigd. Ververs de pagina en probeer opnieuw.");
@@ -415,7 +430,7 @@ export async function updateInvoice(id: string, userId: string, input: InvoicePa
     if (relinkRequired) {
       await unlinkTimeEntries(tx, id);
       if (documentType === "FACTUUR" && input.timeEntryIds) {
-        await markTimeEntriesBilled(tx, userId, client.id, id, input.timeEntryIds);
+        await markTimeEntriesBilled(tx, actor, client.id, id, input.timeEntryIds);
       }
     }
     if (input.items) await tx.invoiceItem.deleteMany({ where: { invoiceId: id } });
@@ -443,22 +458,22 @@ export async function updateInvoice(id: string, userId: string, input: InvoicePa
   return presentInvoice(invoice, profile);
 }
 
-export async function deleteInvoice(id: string, userId: string) {
+export async function deleteInvoice(id: string, actor: Actor) {
   await prisma.$transaction(async (tx) => {
-    const existing = await tx.invoice.findFirst({ where: { id, userId } });
+    const existing = await tx.invoice.findFirst({ where: { id, organizationId: actor.organizationId } });
     if (!existing) throw new HttpError(404, "Document niet gevonden");
     if (existing.status !== "CONCEPT") {
       throw new HttpError(409, "Alleen conceptdocumenten kunnen worden verwijderd.");
     }
     const documentType = existing.documentType as DocumentType;
     const year = Number(existing.invoiceNumber.slice(0, 4));
-    const counter = await findOrBackfillCounter(tx, userId, year, documentType);
+    const counter = await findOrBackfillCounter(tx, actor, year, documentType);
     const latestNumber = `${year}-${String(counter.lastNumber).padStart(4, "0")}`;
     if (existing.invoiceNumber !== latestNumber) {
       throw new HttpError(409, "Alleen het nieuwste concept kan worden verwijderd om de nummering aaneengesloten te houden.");
     }
     await unlinkTimeEntries(tx, id);
-    const deleted = await tx.invoice.deleteMany({ where: { id, userId, status: "CONCEPT" } });
+    const deleted = await tx.invoice.deleteMany({ where: { id, organizationId: actor.organizationId, status: "CONCEPT" } });
     if (deleted.count !== 1) throw new HttpError(409, "Het document is ondertussen verzonden of verwijderd.");
     const updated = await tx.invoiceCounter.updateMany({
       where: { id: counter.id, lastNumber: counter.lastNumber },

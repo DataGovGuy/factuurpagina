@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { PDFParse } from "pdf-parse";
-import { errorResponse, HttpError, requireUser } from "@/lib/api";
+import { errorResponse, HttpError, requireWriter } from "@/lib/api";
 import { saveUpload } from "@/lib/storage";
 
 export const runtime = "nodejs";
@@ -131,7 +131,7 @@ async function extractWithOpenAI(file: File, buffer: Buffer, text: string) {
 
 export async function POST(request: Request) {
   try {
-    const user = await requireUser();
+    const ctx = await requireWriter();
     const file = (await request.formData()).get("file");
     if (!(file instanceof File)) throw new HttpError(400, "Kies een bon of factuur");
     if (!file.type.startsWith("image/") && file.type !== "application/pdf") {
@@ -156,7 +156,7 @@ export async function POST(request: Request) {
       }
       extraction = parseReceiptText(text);
     }
-    const receiptImageUrl = await saveUpload(user.id, file);
+    const receiptImageUrl = await saveUpload(ctx, file);
     return NextResponse.json({
       ...extraction,
       receiptImageUrl,

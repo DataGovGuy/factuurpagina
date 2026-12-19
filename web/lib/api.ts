@@ -1,31 +1,59 @@
 import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
 import { ZodError } from "zod";
 import { getSessionUser } from "./auth";
+import { HttpError } from "./errors";
+import { requireOrgContext, type OrgContext, type Role } from "./organization";
 
-export class HttpError extends Error {
-  constructor(
-    public status: number,
-    message: string,
-  ) {
-    super(message);
-    this.name = "HttpError";
-  }
-}
+export { HttpError } from "./errors";
+
+export const ACTIVE_ORG_COOKIE = "active_organization";
+
+export type RequestContext = OrgContext & {
+  user: {
+    id: string;
+    name: string;
+    email: string;
+  };
+};
 
 /**
- * Server-side guard for all authenticated API routes.
+ * Server-side guard voor alle geauthenticeerde API-routes.
  *
- * Requires a valid session AND a verified email address. Every resource
- * query must additionally scope on the returned user id, so users can never
- * reach another account's invoices, clients or company data.
+ * Vereist een geldige sessie, een geverifieerd e-mailadres én een lidmaatschap
+ * van een organisatie. Levert de organisatiecontext (tenant) en rol, zodat
+ * elke query kan scoppen op `organizationId` en schrijfacties rol-gecontroleerd
+ * kunnen worden. Users kunnen zo nooit bij data van een andere organisatie.
  */
-export async function requireUser() {
+export async function requireUser(): Promise<RequestContext> {
   const user = await getSessionUser();
   if (!user) throw new HttpError(401, "Niet aangemeld");
   if (!user.emailVerified) {
     throw new HttpError(403, "Bevestig eerst je e-mailadres");
   }
-  return user;
+  const org = await requireOrgContext(user.id, (await cookies()).get(ACTIVE_ORG_COOKIE)?.value);
+  return {
+    ...org,
+    user: { id: user.id, name: user.name, email: user.email },
+  };
+}
+
+/** Variant die ook schrijftrechten afdwingt (VIEWER is read-only). */
+export async function requireWriter(): Promise<RequestContext> {
+  const ctx = await requireUser();
+  if (ctx.role === "VIEWER") {
+    throw new HttpError(403, "Je rol (alleen-lezen) staat deze wijziging niet toe.");
+  }
+  return ctx;
+}
+
+/** Variant die een specifieke rol of rollen vereist. */
+export async function requireRole(roles: Role[]): Promise<RequestContext> {
+  const ctx = await requireUser();
+  if (!roles.includes(ctx.role)) {
+    throw new HttpError(403, "Je rol staat deze actie niet toe.");
+  }
+  return ctx;
 }
 
 export function errorResponse(error: unknown) {

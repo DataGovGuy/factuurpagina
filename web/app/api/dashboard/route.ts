@@ -6,25 +6,26 @@ import { presentExpense, presentTimeEntry } from "@/lib/serializers";
 
 export async function GET() {
   try {
-    const user = await requireUser();
+    const ctx = await requireUser();
+    const organizationId = ctx.organizationId;
     const now = new Date();
     const startOfYear = new Date(now.getFullYear(), 0, 1);
     const [invoices, expenses, activeTimer, unbilled, profile] = await Promise.all([
       prisma.invoice.findMany({
-        where: { userId: user.id },
+        where: { organizationId },
         include: invoiceInclude,
         orderBy: { updatedAt: "desc" },
       }),
-      prisma.expense.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 5 }),
+      prisma.expense.findMany({ where: { organizationId }, orderBy: { createdAt: "desc" }, take: 5 }),
       prisma.timeEntry.findFirst({
-        where: { userId: user.id, endTime: null },
+        where: { organizationId, endTime: null },
         include: { client: { select: { id: true, companyName: true } } },
       }),
       prisma.timeEntry.aggregate({
-        where: { userId: user.id, isBilled: false, endTime: { not: null } },
+        where: { organizationId, isBilled: false, endTime: { not: null } },
         _sum: { durationMinutes: true },
       }),
-      ensureProfile(user.id),
+      ensureProfile(ctx),
     ]);
     const openInvoices = invoices.filter((invoice) =>
       invoice.documentType === "FACTUUR" && ["VERZONDEN", "TE_LAAT"].includes(derivedStatus(invoice)),

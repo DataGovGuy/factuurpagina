@@ -27,7 +27,11 @@ export type SecurityEventType =
   | "AUTH_2FA_DISABLED"
   | "AUTH_2FA_FAILED"
   | "AUTH_SESSIONS_REVOKED"
-  | "AUTH_SIGN_OUT";
+  | "AUTH_SIGN_OUT"
+  | "ORG_UPDATED"
+  | "ORG_MEMBER_ADDED"
+  | "ORG_MEMBER_ROLE_CHANGED"
+  | "ORG_MEMBER_REMOVED";
 
 export async function logSecurityEvent({
   userId,
