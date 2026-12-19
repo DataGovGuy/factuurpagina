@@ -131,7 +131,7 @@ export function IntegrationsView() {
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <CardTitle className="flex items-center gap-2 text-base">
-                      <Plug className="size-4 text-sky-700" />
+                      <Plug className="size-4 text-brand-700" />
                       {item.name}
                     </CardTitle>
                     <CardDescription>{categoryLabel[item.category] ?? item.category}</CardDescription>

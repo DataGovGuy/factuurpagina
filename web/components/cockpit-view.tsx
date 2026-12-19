@@ -142,7 +142,7 @@ export function CockpitView() {
             {data.modules.map((module) => {
               const href = module.routes[0] ?? "/";
               const inner = (
-                <div className="flex h-full flex-col gap-2 rounded-xl border border-slate-200 p-4 transition hover:border-sky-300 hover:bg-sky-50/50">
+                <div className="flex h-full flex-col gap-2 rounded-xl border border-slate-200 p-4 transition hover:border-brand-300 hover:bg-brand-50/50">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-medium text-slate-900">{module.name}</span>
                     <Badge variant={module.status === "active" ? "blue" : "outline"}>
@@ -150,7 +150,7 @@ export function CockpitView() {
                     </Badge>
                   </div>
                   <p className="text-sm text-slate-500">{module.description}</p>
-                  <span className="mt-auto flex items-center gap-1 text-xs font-medium text-sky-700">
+                  <span className="mt-auto flex items-center gap-1 text-xs font-medium text-brand-700">
                     Open module <ArrowRight className="size-3" />
                   </span>
                 </div>
@@ -224,14 +224,14 @@ function KpiCard({ title, value, hint, href, icon, tone }: {
   tone: "sky" | "red" | "green" | "slate";
 }) {
   const tones: Record<string, string> = {
-    sky: "bg-sky-50 text-sky-700",
+    sky: "bg-brand-50 text-brand-700",
     red: "bg-red-50 text-red-700",
     green: "bg-emerald-50 text-emerald-700",
     slate: "bg-slate-100 text-slate-700",
   };
   return (
     <Link href={href}>
-      <Card className="h-full transition hover:border-sky-300">
+      <Card className="h-full transition hover:border-brand-300">
         <CardContent className="flex items-start gap-3 p-4">
           <span className={`rounded-xl p-2.5 ${tones[tone]}`}>{icon}</span>
           <span className="min-w-0">

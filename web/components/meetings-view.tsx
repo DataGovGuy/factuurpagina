@@ -150,7 +150,7 @@ export function MeetingsView() {
                   {agents.map((agent) => (
                     <label
                       key={agent.key}
-                      className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 p-3 transition hover:border-sky-300 hover:bg-sky-50/50"
+                      className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 p-3 transition hover:border-brand-300 hover:bg-brand-50/50"
                     >
                       <input
                         type="checkbox"

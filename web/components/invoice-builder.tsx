@@ -324,8 +324,8 @@ export function InvoiceBuilder({ invoiceId }: { invoiceId?: string }) {
                 <div className="grid gap-2 sm:col-span-2"><Label htmlFor="supplyDate">Leverdatum (optioneel, verplicht te vermelden als hij afwijkt)</Label><Input id="supplyDate" type="date" value={supplyDate} onChange={(event) => setSupplyDate(event.target.value)} /></div>
               ) : null}
               {unbilled.length > 0 && documentType === "FACTUUR" ? (
-                <div className="flex flex-col gap-3 rounded-xl border border-sky-200 bg-sky-50 p-4 sm:col-span-2 sm:flex-row sm:items-center sm:justify-between">
-                  <div><p className="text-sm font-medium text-sky-950">{unbilled.length} niet-gefactureerde urenregistraties</p><p className="text-xs text-sky-700">Importeer ze direct als factuurregels.</p></div>
+                <div className="flex flex-col gap-3 rounded-xl border border-brand-200 bg-brand-50 p-4 sm:col-span-2 sm:flex-row sm:items-center sm:justify-between">
+                  <div><p className="text-sm font-medium text-brand-950">{unbilled.length} niet-gefactureerde urenregistraties</p><p className="text-xs text-brand-700">Importeer ze direct als factuurregels.</p></div>
                   <Button type="button" variant="outline" onClick={importUnbilled}><Plus />Uren importeren</Button>
                 </div>
               ) : null}

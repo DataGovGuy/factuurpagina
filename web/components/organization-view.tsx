@@ -227,7 +227,7 @@ export function OrganizationView() {
           <CardHeader>
             <div className="flex items-center justify-between gap-4">
               <div className="flex items-center gap-3">
-                <span className="flex size-10 items-center justify-center rounded-xl bg-slate-900 text-white">
+                <span className="flex size-10 items-center justify-center rounded-xl bg-brand-600 text-white">
                   <Building2 className="size-5" />
                 </span>
                 <div>
@@ -257,7 +257,7 @@ export function OrganizationView() {
         <Card>
           <CardHeader>
             <div className="flex items-center gap-3">
-              <span className="flex size-10 items-center justify-center rounded-xl bg-slate-900 text-white">
+              <span className="flex size-10 items-center justify-center rounded-xl bg-brand-600 text-white">
                 <Users className="size-5" />
               </span>
               <div>

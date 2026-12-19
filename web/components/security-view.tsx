@@ -141,7 +141,7 @@ function TwoFactorCard({ enabled, onChanged }: { enabled: boolean; onChanged: ()
       <CardHeader>
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <span className="flex size-10 items-center justify-center rounded-xl bg-slate-900 text-white">
+            <span className="flex size-10 items-center justify-center rounded-xl bg-brand-600 text-white">
               <ShieldCheck className="size-5" />
             </span>
             <div>
@@ -277,7 +277,7 @@ function ChangePasswordCard() {
     <Card>
       <CardHeader>
         <div className="flex items-center gap-3">
-          <span className="flex size-10 items-center justify-center rounded-xl bg-slate-900 text-white">
+          <span className="flex size-10 items-center justify-center rounded-xl bg-brand-600 text-white">
             <KeyRound className="size-5" />
           </span>
           <div>
@@ -344,7 +344,7 @@ function ChangeEmailCard({ currentEmail }: { currentEmail: string }) {
     <Card>
       <CardHeader>
         <div className="flex items-center gap-3">
-          <span className="flex size-10 items-center justify-center rounded-xl bg-slate-900 text-white">
+          <span className="flex size-10 items-center justify-center rounded-xl bg-brand-600 text-white">
             <Mail className="size-5" />
           </span>
           <div>
@@ -357,11 +357,11 @@ function ChangeEmailCard({ currentEmail }: { currentEmail: string }) {
       </CardHeader>
       <CardContent>
         {sent ? (
-          <div className="grid gap-3 rounded-xl border border-sky-200 bg-sky-50 p-4">
-            <p className="flex items-center gap-2 text-sm font-medium text-sky-900">
+          <div className="grid gap-3 rounded-xl border border-brand-200 bg-brand-50 p-4">
+            <p className="flex items-center gap-2 text-sm font-medium text-brand-900">
               <CheckCircle2 className="size-4" /> Verificatiemail verzonden
             </p>
-            <p className="text-sm leading-relaxed text-sky-800">
+            <p className="text-sm leading-relaxed text-brand-800">
               Open de link in de e-mail die we naar <strong>{newEmail}</strong> hebben gestuurd om je nieuwe adres te bevestigen. Tot die tijd blijft je huidige adres actief. Je oude adres heeft een melding ontvangen.
             </p>
             <div>
@@ -479,7 +479,7 @@ function SessionsCard({ email, onChanged }: { email: string; onChanged: () => vo
       <CardHeader>
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <span className="flex size-10 items-center justify-center rounded-xl bg-slate-900 text-white">
+            <span className="flex size-10 items-center justify-center rounded-xl bg-brand-600 text-white">
               <Laptop className="size-5" />
             </span>
             <div>

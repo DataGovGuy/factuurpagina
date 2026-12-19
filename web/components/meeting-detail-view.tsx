@@ -188,7 +188,7 @@ export function MeetingDetailView() {
           <Card key={advice.id}>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base">
-                <BookOpenCheck className="size-5 text-sky-700" />
+                <BookOpenCheck className="size-5 text-brand-700" />
                 Advies van {advice.agentName}
               </CardTitle>
               <CardDescription>

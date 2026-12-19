@@ -44,17 +44,17 @@ export function ActiveTimer({ timer, onStopped }: {
   }
 
   return (
-    <div className="flex flex-col gap-4 rounded-2xl bg-slate-900 p-5 text-white shadow-lg sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-col gap-4 rounded-2xl bg-brand-600 p-5 text-white shadow-lg sm:flex-row sm:items-center sm:justify-between">
       <div>
-        <div className="mb-1 flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-sky-300">
-          <span className="size-2 animate-pulse rounded-full bg-sky-400" /> Timer loopt
+        <div className="mb-1 flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-brand-100">
+          <span className="size-2 animate-pulse rounded-full bg-marker" /> Timer loopt
         </div>
         <div className="font-medium">{timer.description}</div>
-        <div className="text-sm text-slate-400">{timer.client?.companyName}{timer.projectName ? ` · ${timer.projectName}` : ""}</div>
+        <div className="text-sm text-brand-100">{timer.client?.companyName}{timer.projectName ? ` · ${timer.projectName}` : ""}</div>
       </div>
       <div className="flex items-center justify-between gap-5 sm:justify-end">
         <span className="font-mono text-3xl font-semibold tabular-nums tracking-tight">{elapsed(timer.startTime, now)}</span>
-        <Button variant="primary" onClick={stop} disabled={stopping}><Square />Stop</Button>
+        <Button variant="outline" onClick={stop} disabled={stopping}><Square />Stop</Button>
       </div>
     </div>
   );

@@ -203,8 +203,8 @@ export function ExpensesView() {
           <CardHeader><CardTitle>{form.id ? "Uitgave bewerken" : "Bon scannen of uploaden"}</CardTitle></CardHeader>
           <CardContent>
             <input ref={fileRef} id="receipt" type="file" accept="image/*,application/pdf" capture="environment" onChange={(event) => void scan(event.target.files?.[0])} className="sr-only" disabled={scanning} />
-            <label htmlFor="receipt" className={`flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-4 py-8 text-center transition ${scanning ? "border-sky-300 bg-sky-50" : "border-slate-300 bg-slate-50 hover:border-sky-400 hover:bg-sky-50"}`}>
-              {scanning ? <LoaderCircle className="mb-3 size-8 animate-spin text-sky-600" /> : <span className="mb-3 flex gap-2 text-sky-700"><Camera className="size-8" /><Upload className="size-8" /></span>}
+            <label htmlFor="receipt" className={`flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-4 py-8 text-center transition ${scanning ? "border-brand-300 bg-brand-50" : "border-slate-300 bg-slate-50 hover:border-brand-400 hover:bg-brand-50"}`}>
+              {scanning ? <LoaderCircle className="mb-3 size-8 animate-spin text-brand-600" /> : <span className="mb-3 flex gap-2 text-brand-700"><Camera className="size-8" /><Upload className="size-8" /></span>}
               <span className="font-medium text-slate-900">{scanning ? "Document wordt gelezen…" : "Foto maken of bestand kiezen"}</span>
               <span className="mt-1 text-xs text-slate-500">JPG, PNG, WebP of PDF · max 8 MB</span>
             </label>
@@ -223,7 +223,7 @@ export function ExpensesView() {
               <div className="flex justify-between rounded-xl bg-slate-50 p-3 text-sm"><span className="text-slate-500">Totaal</span><strong>{formatCurrency(total)}</strong></div>
               <div className="grid gap-2"><Label htmlFor="expenseStatus">Status</Label><Select id="expenseStatus" value={form.status} onChange={(event) => update("status", event.target.value as ExpenseStatus)}><option value="TE_CONTROLEREN">Te controleren</option><option value="VERWERKT">Verwerkt</option></Select></div>
               <div className="grid gap-2"><Label htmlFor="expenseNotes">Notities</Label><Textarea id="expenseNotes" value={form.notes} onChange={(event) => update("notes", event.target.value)} /></div>
-              {form.receiptImageUrl ? <a href={form.receiptImageUrl} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-sm font-medium text-sky-700 hover:underline"><FileText className="size-4" />Origineel document bekijken</a> : null}
+              {form.receiptImageUrl ? <a href={form.receiptImageUrl} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-sm font-medium text-brand-700 hover:underline"><FileText className="size-4" />Origineel document bekijken</a> : null}
               <div className="flex gap-2"><Button type="submit" variant="primary" className="flex-1" disabled={saving || scanning}>{saving ? <LoaderCircle className="animate-spin" /> : <Check />}Opslaan</Button>{form.id ? <Button type="button" variant="outline" onClick={() => setForm(emptyForm())}>Annuleren</Button> : null}</div>
             </form>
           </CardContent>

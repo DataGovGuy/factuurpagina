@@ -67,7 +67,7 @@ export function AppShell({ children, user }: {
       <header className="border-b border-slate-200 bg-white/90 backdrop-blur" data-no-print>
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
           <Link href="/" className="flex items-center gap-2.5 font-bold tracking-tight text-slate-950">
-            <span className="flex size-9 items-center justify-center rounded-xl bg-slate-900 text-white"><FileText className="size-5" /></span>
+            <span className="flex size-9 items-center justify-center rounded-xl bg-brand-600 text-white"><FileText className="size-5" /></span>
             <span>Factuurpagina</span>
           </Link>
           <div className="flex items-center gap-2">
@@ -123,7 +123,7 @@ export function AppShell({ children, user }: {
             <button
               type="button"
               onClick={() => setQuickOpen(true)}
-              className="-mt-5 flex size-14 items-center justify-center rounded-2xl bg-sky-600 text-white shadow-lg shadow-sky-600/30 transition hover:bg-sky-700 focus:outline-none focus:ring-4 focus:ring-sky-200"
+              className="-mt-5 flex size-14 items-center justify-center rounded-2xl bg-brand-600 text-white shadow-lg shadow-brand-600/30 transition hover:bg-brand-700 focus:outline-none focus:ring-4 focus:ring-brand-200"
               aria-label="Snelle acties openen"
             >
               <Plus className="size-7" />
@@ -145,9 +145,9 @@ export function AppShell({ children, user }: {
                 key={action.href}
                 href={action.href}
                 onClick={() => setQuickOpen(false)}
-                className="flex items-center gap-4 rounded-xl border border-slate-200 p-4 transition hover:border-sky-300 hover:bg-sky-50"
+                className="flex items-center gap-4 rounded-xl border border-slate-200 p-4 transition hover:border-brand-300 hover:bg-brand-50"
               >
-                <span className="rounded-xl bg-slate-900 p-3 text-white"><action.icon className="size-5" /></span>
+                <span className="rounded-xl bg-brand-600 p-3 text-white"><action.icon className="size-5" /></span>
                 <span><span className="block font-medium text-slate-900">{action.label}</span><span className="text-sm text-slate-500">{action.description}</span></span>
               </Link>
             ))}
@@ -168,7 +168,7 @@ function NavItem({ item, pathname }: {
       href={item.href}
       className={cn(
         "flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium transition",
-        active ? "text-sky-700" : "text-slate-500 hover:text-slate-900",
+        active ? "text-brand-700" : "text-slate-500 hover:text-slate-900",
       )}
       aria-current={active ? "page" : undefined}
     >
