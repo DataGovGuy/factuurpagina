@@ -74,12 +74,24 @@ export async function logSecurityEvent({
   }
 }
 
-function hmacSecret() {
+const LOCAL_DEV_SECRET = "local-only-secret-with-at-least-32-characters";
+
+/**
+ * De gedeelde auth-secret voor better-auth én de HMAC-hashes in dit bestand.
+ * Buiten productie mag een vaste lokale ontwikkelsecret worden gebruikt;
+ * in productie is een gezette BETTER_AUTH_SECRET verplicht.
+ */
+export function getAuthSecret(): string {
   const secret = process.env.BETTER_AUTH_SECRET;
-  if (!secret) {
+  if (secret) return secret;
+  if (process.env.NODE_ENV === "production") {
     throw new Error("BETTER_AUTH_SECRET ontbreekt");
   }
-  return secret;
+  return LOCAL_DEV_SECRET;
+}
+
+function hmacSecret() {
+  return getAuthSecret();
 }
 
 /** One-way pseudonym for an email address, safe to store and compare. */
@@ -107,10 +119,18 @@ export async function getLoginLockSeconds(email: string): Promise<number> {
 export async function registerFailedLogin(email: string): Promise<void> {
   const identifierHash = hashIdentifier(email);
   const existing = await prisma.loginAttempt.findUnique({ where: { identifierHash } });
-  const failedCount = (existing?.failedCount ?? 0) + 1;
+  const now = Date.now();
+
+  // Actieve blokkade: niet opnieuw tellen.
+  if (existing?.lockedUntil && existing.lockedUntil.getTime() > now) return;
+
+  // Verlopen blokkade: teller resetten, zodat één nieuwe fout na afloop
+  // niet onmiddellijk tot een nieuwe blokkade leidt (review 2026-12-19).
+  const lockExpired = Boolean(existing?.lockedUntil);
+  const failedCount = lockExpired ? 1 : (existing?.failedCount ?? 0) + 1;
   const lockedUntil =
     failedCount >= LOGIN_MAX_FAILURES
-      ? new Date(Date.now() + LOGIN_LOCK_MINUTES * 60 * 1000)
+      ? new Date(now + LOGIN_LOCK_MINUTES * 60 * 1000)
       : null;
 
   await prisma.loginAttempt.upsert({

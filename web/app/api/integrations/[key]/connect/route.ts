@@ -22,6 +22,24 @@ export async function POST(_request: Request, { params }: Context) {
     const { key } = await params;
     const definition = getIntegrationOr404(key);
 
+    // Koppelen gebruikt een globale (platform-brede) configuratie uit env.
+    // Daarom is koppelen default-deny: alleen organisaties op
+    // INTEGRATION_CONNECT_ALLOWLIST (komma-gescheiden organisatie-ID's) mogen
+    // koppelen. Zo kan een willekeurige nieuwe registrant nooit de
+    // administratie van de platformeigenaar aan zijn eigen organisatie
+    // koppelen (review 2026-12-19). Zonder allowlist is koppelen dus
+    // uitgeschakeld met een eerlijke melding.
+    const allowlist = (process.env.INTEGRATION_CONNECT_ALLOWLIST ?? "")
+      .split(",")
+      .map((entry) => entry.trim())
+      .filter(Boolean);
+    if (!allowlist.includes(ctx.organizationId)) {
+      throw new HttpError(
+        403,
+        "Het koppelen van integraties is voor jouw organisatie nog niet opengesteld. Neem contact op met de platformbeheerder.",
+      );
+    }
+
     const existing = await prisma.integrationConnection.findUnique({
       where: {
         organizationId_integrationKey: {

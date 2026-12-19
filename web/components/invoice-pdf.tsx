@@ -132,7 +132,7 @@ export function InvoicePDF({ invoice, profile: liveProfile, logoDataUrl }: {
             <Text style={styles.documentTitle}>{documentLabel}</Text>
             <Text style={styles.invoiceNumber}>{invoice.invoiceNumber}</Text>
             <View style={styles.metaRow}>
-              <Text style={styles.metaLabel}>{isQuote ? "Offertainedatum" : "Factuurdatum"}</Text>
+              <Text style={styles.metaLabel}>{isQuote ? "Offertedatum" : "Factuurdatum"}</Text>
               <Text style={styles.metaValue}>{formatDate(invoice.issueDate)}</Text>
             </View>
             <View style={styles.metaRow}>

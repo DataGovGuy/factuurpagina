@@ -96,11 +96,14 @@ async function send({
   html: string;
   text: string;
 }) {
-  // Log-only transport voor development en tests: verstuurt geen echte mail
+  // Log-only transport voor development en preview: verstuurt geen echte mail
   // en verbruikt dus geen Resend-quotum. Zet EMAIL_TRANSPORT=log in .env.local.
-  // Productie gebruikt altijd het echte Resend-transport.
-  if (process.env.EMAIL_TRANSPORT === "log" && process.env.NODE_ENV !== "production") {
-    console.info("[email:log]", { to, subject, text: text.slice(0, 200) });
+  // Let op: op Vercel is NODE_ENV altijd "production", daarom sturen we op
+  // VERCEL_ENV (ontbreekt lokaal → log-transport blijft lokaal werken).
+  // Er worden bewust géén mailteksten gelogd: die kunnen verificatie- en
+  // reset-tokens bevatten (review 2026-12-19).
+  if (process.env.EMAIL_TRANSPORT === "log" && process.env.VERCEL_ENV !== "production") {
+    console.info("[email:log]", { to, subject });
     return;
   }
 
@@ -112,7 +115,7 @@ async function send({
 
   let recipient = to;
   let note = "";
-  if (process.env.EMAIL_TEST_RECIPIENT && process.env.NODE_ENV !== "production") {
+  if (process.env.EMAIL_TEST_RECIPIENT && process.env.VERCEL_ENV !== "production") {
     recipient = process.env.EMAIL_TEST_RECIPIENT;
     note = `<p style="font-size:12px;color:#b45309;">Testomgeving: oorspronkelijk bedoeld voor ${escapeHtml(to)}.</p>`;
   }

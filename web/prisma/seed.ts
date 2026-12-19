@@ -52,6 +52,18 @@ async function main() {
       "Seeden is uitgeschakeld in productie. Zet ALLOW_DEMO_SEED=true om dit bewust toe te staan.",
     );
   }
+  // Extra guard (review 2026-12-19): ook buiten productie nooit seeden op een
+  // niet-lokale database, bijv. als lokaal per ongeluk de productie-DATABASE_URL
+  // geladen is. Demo-data hoort alleen in een lokale of expliciet toegestane DB.
+  const databaseUrl = process.env.DATABASE_URL ?? "";
+  const isLocalDatabase =
+    databaseUrl.startsWith("file:") ||
+    /^postgres(ql)?:\/\/([^@/]+@)?(localhost|127\.0\.0\.1)(:|\/|$)/.test(databaseUrl);
+  if (!isLocalDatabase && process.env.ALLOW_DEMO_SEED !== "true") {
+    throw new Error(
+      "Seed weigeren: DATABASE_URL wijst niet naar een lokale database. Zet ALLOW_DEMO_SEED=true om dit bewust toe te staan.",
+    );
+  }
 
   const existingUser = await prisma.user.findUnique({
     where: { email: demoEmail },

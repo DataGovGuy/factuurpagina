@@ -126,7 +126,13 @@ async function extractWithOpenAI(file: File, buffer: Buffer, text: string) {
   const result = await response.json();
   const message = result.choices?.[0]?.message?.content;
   if (typeof message !== "string") throw new HttpError(502, "Onleesbaar antwoord van de OCR-service");
-  return normalizeExtraction(JSON.parse(message) as Partial<Extraction>);
+  let parsed: Partial<Extraction>;
+  try {
+    parsed = JSON.parse(message) as Partial<Extraction>;
+  } catch {
+    throw new HttpError(502, "De OCR-service gaf ongeldige data terug. Probeer het opnieuw.");
+  }
+  return normalizeExtraction(parsed);
 }
 
 export async function POST(request: Request) {

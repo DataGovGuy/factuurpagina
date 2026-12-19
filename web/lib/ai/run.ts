@@ -64,19 +64,29 @@ async function chatCompletion(
         response_format: { type: "json_object" },
         temperature: 0.3,
       }),
-      signal: AbortSignal.timeout(60_000),
+      // 45 s blijft ruim onder maxDuration (60 s) van de aanroepende route,
+      // zodat onze eigen foutmelding de gebruiker bereikt in plaats van een
+      // generieke platform-timeout (review 2026-12-19).
+      signal: AbortSignal.timeout(45_000),
     });
   } catch {
     throw new HttpError(502, "De AI-service is onbereikbaar. Controleer AI_BASE_URL en je netwerk.");
   }
   if (!response.ok) {
-    throw new HttpError(
-      502,
-      `De AI-service weigerde het verzoek (HTTP ${response.status}). Controleer AI_API_KEY en AI_MODEL.`,
-    );
+    // Details alleen server-side loggen (zonder key); de gebruiker krijgt een
+    // neutrale melding zonder configuratie-informatie (review 2026-12-19).
+    console.error("AI-service weigerde het verzoek", { status: response.status });
+    throw new HttpError(502, "De AI-dienst is tijdelijk niet beschikbaar. Probeer het later opnieuw.");
   }
   const result = await response.json().catch(() => null);
-  const content = extractTextContent(result?.choices?.[0]?.message?.content);
+  const choice = result?.choices?.[0];
+  const finishReason = choice?.finish_reason;
+  if (finishReason && finishReason !== "stop") {
+    // Bijv. "length": het antwoord is afgebroken — niet als volledig advies tonen.
+    console.error("AI-antwoord afgebroken", { finishReason });
+    throw new HttpError(502, "De AI-dienst heeft het antwoord afgebroken. Probeer het opnieuw.");
+  }
+  const content = extractTextContent(choice?.message?.content);
   if (!content || content.trim().length === 0) {
     throw new HttpError(502, "De AI-service gaf een onleesbaar antwoord terug.");
   }
@@ -96,8 +106,14 @@ function extractTextContent(content: unknown): string | null {
     const parts = content
       .map((part: unknown) => {
         if (typeof part === "string") return part;
-        if (part && typeof part === "object" && typeof (part as { text?: unknown }).text === "string") {
-          return (part as { text: string }).text;
+        if (part && typeof part === "object") {
+          const candidate = part as { type?: unknown; text?: unknown };
+          // Alleen onderdelen die expliciet type "text" hebben meetellen;
+          // zo komen redeneer-onderdelen (bijv. "thinking") er nooit in
+          // terecht, ook niet als een provider die een top-level text-veld geeft.
+          if (candidate.type === "text" && typeof candidate.text === "string") {
+            return candidate.text;
+          }
         }
         return "";
       })
