@@ -97,7 +97,7 @@ export function DashboardView() {
           <section className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Kerncijfers">
             <KpiCard title="Openstaand" value={formatCurrency(data.openInvoicesCents)} icon={WalletCards} className="bg-brand-600 text-white" mutedClass="text-brand-100" />
             <KpiCard title="Vervallen" value={formatCurrency(data.overdueInvoicesCents)} icon={CircleAlert} className="bg-red-700 text-white" mutedClass="text-red-100" />
-            <KpiCard title="Betaald dit jaar" value={formatCurrency(data.paidThisYearCents)} icon={FileText} className="bg-brand-100 text-brand-900" mutedClass="text-brand-700" />
+            <KpiCard title="Ontvangen dit jaar" value={formatCurrency(data.paidThisYearCents)} icon={FileText} className="bg-brand-100 text-brand-900" mutedClass="text-brand-700" />
             <KpiCard title="Nog te factureren" value={`${data.unbilledHours.toLocaleString("nl-NL", { maximumFractionDigits: 1 })} uur`} icon={Clock3} className="bg-white text-slate-900 ring-1 ring-slate-200" mutedClass="text-slate-500" />
           </section>
 

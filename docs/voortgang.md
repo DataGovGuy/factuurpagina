@@ -130,4 +130,8 @@ Opgeleverd: codebase-analyse, pragmatische doelarchitectuur, implementatieplan e
   op `/administratie`; alle andere URL's zijn gelijk gebleven. De structuur staat
   in `web/lib/navigation.ts` en een test bewaakt dat elke route bij een actieve
   module in het moduleregister hoort.
-- **Volgt**: cockpit als agenda, administratieschermen, daarna naam, e-mail en PDF.
+- **Ronde 4**: de cockpit is een agenda (`web/lib/cockpit.ts`): te late facturen,
+  verlopen doelen, open vragen aan het managementteam en te controleren bonnen.
+  Cockpit en administratie rekenen openstaand en ontvangen nu met dezelfde
+  functie (`web/lib/receivables.ts`), na aftrek van creditnota's.
+- **Volgt**: administratieschermen, daarna naam, e-mail en PDF.

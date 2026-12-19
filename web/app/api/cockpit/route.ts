@@ -1,88 +1,122 @@
 import { NextResponse } from "next/server";
+import { agents } from "@/lib/agents";
+import { isAiConfigured } from "@/lib/ai/config";
 import { errorResponse, requireUser } from "@/lib/api";
-import { derivedStatus, invoiceInclude } from "@/lib/invoices";
-import { activeModules, modules } from "@/lib/modules";
+import type { AgendaItem, CockpitData } from "@/lib/cockpit";
+import { dayKey, daysBetween } from "@/lib/dates";
+import { canWrite } from "@/lib/organization";
 import { prisma } from "@/lib/prisma";
+import { summarizeReceivables } from "@/lib/receivables";
 
 /**
- * Geaggregeerde cockpit-data: KPI's uit alle actieve modules plus tellers
- * voor het bedrijfsdossier, documentbeheer en strategie. Alles gescoped op
- * de actieve organisatie.
+ * Cockpit-data: een agenda met zaken die aandacht vragen, de doelen met hun
+ * streefdatum, debiteurencijfers en het laatste besluit. Alles gescoped op de
+ * actieve organisatie en uitsluitend uit vastgelegde gegevens.
  */
 export async function GET() {
   try {
     const ctx = await requireUser();
     const organizationId = ctx.organizationId;
     const now = new Date();
-    const startOfYear = new Date(now.getFullYear(), 0, 1);
+    const today = dayKey(now);
+    const aiConfigured = isAiConfigured();
 
-    const [invoices, documentCount, objectiveCounts, decisionCount, legalEntityCount, memberCount] =
-      await Promise.all([
-        prisma.invoice.findMany({
-          where: { organizationId },
-          include: invoiceInclude,
-          orderBy: { updatedAt: "desc" },
-        }),
-        prisma.document.count({ where: { organizationId } }),
-        prisma.objective.groupBy({
-          by: ["status"],
-          where: { organizationId },
-          _count: { _all: true },
-        }),
-        prisma.decision.count({ where: { organizationId } }),
-        prisma.legalEntity.count({ where: { organizationId } }),
-        prisma.membership.count({ where: { organizationId } }),
-      ]);
+    const [documents, objectives, expenses, meetings, latestDecision] = await Promise.all([
+      prisma.invoice.findMany({
+        where: { organizationId, documentType: { in: ["FACTUUR", "CREDITNOTA"] }, status: { not: "CONCEPT" } },
+        select: {
+          id: true,
+          documentType: true,
+          status: true,
+          dueDate: true,
+          paidAt: true,
+          totalCents: true,
+          creditOfId: true,
+          invoiceNumber: true,
+          client: { select: { companyName: true } },
+        },
+      }),
+      prisma.objective.findMany({
+        where: { organizationId, status: "ACTIEF" },
+        select: { id: true, title: true, targetDate: true },
+        orderBy: { targetDate: "asc" },
+      }),
+      prisma.expense.findMany({
+        where: { organizationId, status: "TE_CONTROLEREN" },
+        select: { supplier: true, totalCents: true },
+      }),
+      // Zonder AI-provider kan niemand een open vergadering starten; dan is het geen actie.
+      aiConfigured
+        ? prisma.meeting.findMany({
+            where: { organizationId, status: "OPEN" },
+            select: { id: true, question: true, createdAt: true },
+            orderBy: { createdAt: "asc" },
+          })
+        : [],
+      prisma.decision.findFirst({
+        where: { organizationId },
+        select: { id: true, title: true, decision: true, decidedAt: true },
+        orderBy: [{ decidedAt: "desc" }, { createdAt: "desc" }],
+      }),
+    ]);
 
-    const facturen = invoices.filter((invoice) => invoice.documentType === "FACTUUR");
-    const open = facturen.filter((invoice) =>
-      ["VERZONDEN", "TE_LAAT"].includes(derivedStatus(invoice)),
+    const receivables = summarizeReceivables(documents, now);
+    const planned = objectives.flatMap((objective) =>
+      objective.targetDate
+        ? [{ id: objective.id, title: objective.title, targetDay: dayKey(objective.targetDate) }]
+        : [],
     );
-    const overdue = facturen.filter((invoice) => derivedStatus(invoice) === "TE_LAAT");
 
-    const objectivesByStatus: Record<string, number> = { ACTIEF: 0, BEHAALD: 0, GEPARKEERD: 0 };
-    for (const group of objectiveCounts) {
-      objectivesByStatus[group.status] = group._count._all;
+    const agenda: AgendaItem[] = [
+      ...receivables.overdue.map(({ invoice, dueDay, amountCents }) => ({
+        kind: "invoice" as const,
+        id: invoice.id,
+        invoiceNumber: invoice.invoiceNumber,
+        clientName: invoice.client.companyName,
+        dueDay,
+        daysLate: daysBetween(dueDay, today),
+        amountCents,
+      })),
+      ...planned
+        .filter((objective) => objective.targetDay < today)
+        .map((objective) => ({ kind: "objective" as const, ...objective })),
+      ...meetings.map((meeting) => ({
+        kind: "meeting" as const,
+        id: meeting.id,
+        question: meeting.question,
+        createdAt: meeting.createdAt.toISOString(),
+      })),
+    ];
+    if (expenses.length > 0) {
+      agenda.push({
+        kind: "expenses",
+        count: expenses.length,
+        totalCents: expenses.reduce((sum, expense) => sum + expense.totalCents, 0),
+        supplier: expenses.length === 1 ? expenses[0].supplier : null,
+      });
     }
 
     return NextResponse.json({
-      organization: { id: ctx.organizationId, name: ctx.organizationName },
-      role: ctx.role,
-      kpis: {
-        openInvoicesCents: open.reduce((sum, invoice) => sum + invoice.totalCents, 0),
-        openInvoicesCount: open.length,
-        overdueInvoicesCents: overdue.reduce((sum, invoice) => sum + invoice.totalCents, 0),
-        overdueInvoicesCount: overdue.length,
-        paidThisYearCents: facturen
-          .filter(
-            (invoice) =>
-              invoice.status === "BETAALD" && invoice.paidAt !== null && invoice.paidAt >= startOfYear,
-          )
-          .reduce((sum, invoice) => sum + invoice.totalCents, 0),
-        documents: documentCount,
-        legalEntities: legalEntityCount,
-        decisions: decisionCount,
-        members: memberCount,
-        objectives: objectivesByStatus,
+      organization: { id: organizationId, name: ctx.organizationName },
+      canWrite: canWrite(ctx.role),
+      today,
+      agenda,
+      objectives: { planned, withoutDate: objectives.length - planned.length },
+      money: {
+        openCents: receivables.openCents,
+        openCount: receivables.openCount,
+        overdueCents: receivables.overdueCents,
+        overdueCount: receivables.overdueCount,
+        receivedThisYearCents: receivables.receivedThisYearCents,
       },
-      recentInvoices: invoices.slice(0, 5).map((invoice) => ({
-        id: invoice.id,
-        invoiceNumber: invoice.invoiceNumber,
-        status: derivedStatus(invoice),
-        totalCents: invoice.totalCents,
-        clientName: invoice.client.companyName,
-        updatedAt: invoice.updatedAt,
-      })),
-      modules: modules.map((module) => ({
-        id: module.id,
-        name: module.name,
-        description: module.description,
-        domain: module.domain,
-        status: module.status,
-        routes: module.routes,
-      })),
-      activeModuleIds: activeModules().map((module) => module.id),
-    });
+      latestDecision: latestDecision
+        ? { ...latestDecision, decidedAt: latestDecision.decidedAt.toISOString() }
+        : null,
+      board: {
+        configured: aiConfigured,
+        agents: agents.map((agent) => ({ key: agent.key, name: agent.name })),
+      },
+    } satisfies CockpitData);
   } catch (error) {
     return errorResponse(error);
   }

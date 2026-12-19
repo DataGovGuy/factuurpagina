@@ -5,6 +5,7 @@ import type { Client, UserProfile } from "./generated/prisma/client";
 import type { CompanySnapshot, DocumentType, InvoiceDTO, InvoiceStatus, VatCategory, VatPercentage } from "@/types";
 import type { z } from "zod";
 import type { invoiceInputSchema, invoicePatchSchema } from "./validations";
+import { dayKey } from "./dates";
 import { calculateTotals } from "./totals";
 import {
   VAT_CATEGORY_PERCENTAGE,
@@ -35,19 +36,6 @@ type InvoicePatch = z.infer<typeof invoicePatchSchema>;
 type Totals = ReturnType<typeof calculateTotals>;
 
 const MAX_DATABASE_INT = 2_000_000_000;
-const TIME_ZONE = "Europe/Amsterdam";
-
-function dayKey(date: Date) {
-  const parts = new Intl.DateTimeFormat("en", {
-    timeZone: TIME_ZONE,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(date);
-  const value = (type: Intl.DateTimeFormatPartTypes) =>
-    parts.find((part) => part.type === type)?.value || "";
-  return `${value("year")}-${value("month")}-${value("day")}`;
-}
 
 export function isOverdue(dueDate: Date, now = new Date()) {
   return dayKey(dueDate) < dayKey(now);
