@@ -41,7 +41,7 @@ export function SettingsView() {
   useEffect(() => {
     apiFetch<ProfileDTO>("/api/profile")
       .then(setForm)
-      .catch((error) => toast.error(error instanceof Error ? error.message : "Instellingen laden mislukt"))
+      .catch((error) => toast.error(error instanceof Error ? error.message : "Factuurgegevens laden mislukt"))
       .finally(() => setLoading(false));
   }, []);
 
@@ -57,7 +57,7 @@ export function SettingsView() {
     try {
       const result = await apiFetch<{ url: string }>("/api/uploads", { method: "POST", body });
       update("logoUrl", result.url);
-      toast.success("Logo geüpload. Sla de instellingen op om te bevestigen.");
+      toast.success("Logo geüpload. Sla de factuurgegevens op om te bevestigen.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Logo uploaden mislukt");
     } finally {
@@ -74,7 +74,7 @@ export function SettingsView() {
         body: JSON.stringify(form),
       });
       setForm(saved);
-      toast.success("Instellingen opgeslagen");
+      toast.success("Factuurgegevens opgeslagen");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Opslaan mislukt");
     } finally {
@@ -93,7 +93,7 @@ export function SettingsView() {
 
   return (
     <>
-      <PageHeader title="Instellingen" description="Je bedrijfsgegevens worden op elke nieuwe factuur gebruikt." />
+      <PageHeader title="Factuurgegevens" description="Je bedrijfsgegevens worden op elke nieuwe factuur gebruikt." />
       <form onSubmit={save} className="grid items-start gap-6 lg:grid-cols-[1fr_320px]">
         <div className="grid gap-6">
           <Card>
@@ -152,7 +152,7 @@ export function SettingsView() {
               {checks.map((check) => <div key={check.label} className="flex items-start gap-2 text-sm">{check.ok ? <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600" /> : <CircleAlert className="mt-0.5 size-4 shrink-0 text-orange-500" />}<span>{check.label}</span></div>)}
             </CardContent>
           </Card>
-          <Button type="submit" variant="primary" size="lg" disabled={saving || uploading}>{saving ? <LoaderCircle className="animate-spin" /> : <Save />}Instellingen opslaan</Button>
+          <Button type="submit" variant="primary" size="lg" disabled={saving || uploading}>{saving ? <LoaderCircle className="animate-spin" /> : <Save />}Factuurgegevens opslaan</Button>
         </div>
       </form>
     </>

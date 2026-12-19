@@ -43,6 +43,16 @@ export async function getOrgContext(userId: string, preferredOrganizationId?: st
   };
 }
 
+/** Organisaties waar de gebruiker lid van is, voor de wisselaar in de navigatie. */
+export async function listOrganizations(userId: string) {
+  const memberships = await prisma.membership.findMany({
+    where: { userId },
+    orderBy: { createdAt: "asc" },
+    select: { organization: { select: { id: true, name: true } } },
+  });
+  return memberships.map((membership) => membership.organization);
+}
+
 /** Variante die een HttpError gooit als er geen organisatie is. */
 export async function requireOrgContext(userId: string, preferredOrganizationId?: string): Promise<OrgContext> {
   const ctx = await getOrgContext(userId, preferredOrganizationId);

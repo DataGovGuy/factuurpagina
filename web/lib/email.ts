@@ -168,10 +168,10 @@ export async function sendWelcomeEmail({ to, name }: { to: string; name: string 
       preheader: "Je e-mailadres is bevestigd. Je kunt nu inloggen.",
       body: `<p>Hallo ${safeName},</p>
         <p>Je e-mailadres is bevestigd en je account is nu actief. Je kunt direct inloggen en je eerste factuur aanmaken.</p>
-        <p>Veiligheidstip: zet tweefactorauthenticatie aan via <strong>Instellingen → Beveiliging</strong>.</p>`,
+        <p>Veiligheidstip: zet tweefactorauthenticatie aan via <strong>Beveiliging</strong> in het menu.</p>`,
       cta: { label: "Inloggen", url: `${appUrl()}/login` },
     }),
-    text: `Hallo ${name},\n\nJe e-mailadres is bevestigd en je account is actief. Log in op ${appUrl()}/login.\n\nVeiligheidstip: zet tweefactorauthenticatie aan via Instellingen → Beveiliging.`,
+    text: `Hallo ${name},\n\nJe e-mailadres is bevestigd en je account is actief. Log in op ${appUrl()}/login.\n\nVeiligheidstip: zet tweefactorauthenticatie aan via Beveiliging in het menu.`,
   });
 }
 

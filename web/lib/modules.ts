@@ -29,7 +29,7 @@ export const modules: ModuleDefinition[] = [
     description: "Facturen, offertes, klanten, uren en uitgaven met Nederlandse BTW-regels.",
     domain: "CFO",
     status: "active",
-    routes: ["/", "/facturen", "/relaties", "/uren", "/uitgaven", "/instellingen"],
+    routes: ["/administratie", "/facturen", "/relaties", "/uren", "/uitgaven", "/instellingen"],
     dataModels: ["Invoice", "InvoiceItem", "Client", "TimeEntry", "Expense", "InvoiceCounter", "UserProfile"],
   },
   {
@@ -47,7 +47,7 @@ export const modules: ModuleDefinition[] = [
     description: "Centrale cockpit met KPI's uit alle actieve modules.",
     domain: "PLATFORM",
     status: "active",
-    routes: ["/cockpit"],
+    routes: ["/"],
     dataModels: [],
   },
   {

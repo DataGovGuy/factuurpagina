@@ -388,7 +388,7 @@ export function InvoiceBuilder({ invoiceId }: { invoiceId?: string }) {
         </div>
       </fieldset>
 
-      <div className="sticky bottom-24 z-20 mt-6 flex flex-col gap-2 rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-xl backdrop-blur sm:flex-row sm:justify-end" data-no-print>
+      <div className="sticky bottom-24 lg:bottom-6 z-20 mt-6 flex flex-col gap-2 rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-xl backdrop-blur sm:flex-row sm:justify-end" data-no-print>
         {!locked ? (
           <Button variant="outline" onClick={() => save(invoice ? currentStatus : "CONCEPT")} disabled={saving !== null || currentStatus === "BETAALD"}>{saving === (invoice ? currentStatus : "CONCEPT") ? <LoaderCircle className="animate-spin" /> : <Check />}{invoice ? "Wijzigingen opslaan" : "Opslaan als concept"}</Button>
         ) : null}
