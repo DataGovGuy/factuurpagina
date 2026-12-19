@@ -53,7 +53,10 @@ describe("summarizeReceivables", () => {
   it("telt ontvangsten per kalenderjaar in Nederlandse tijd", () => {
     const newYear = doc({ status: "BETAALD", paidAt: new Date("2025-12-31T23:30:00Z") });
     const lastYear = doc({ id: "f2", status: "BETAALD", paidAt: new Date("2025-12-31T12:00:00Z") });
-    expect(summarizeReceivables([newYear, lastYear], now).receivedThisYearCents).toBe(10000);
+    expect(summarizeReceivables([newYear, lastYear], now)).toMatchObject({
+      receivedThisYearCents: 10000,
+      receivedCents: 20000,
+    });
   });
 });
 

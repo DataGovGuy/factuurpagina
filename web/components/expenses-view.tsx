@@ -197,13 +197,13 @@ export function ExpensesView() {
   const total = eurosToCents(form.amountExcl) + eurosToCents(form.vatAmount);
   return (
     <>
-      <PageHeader title="Uitgaven & bonnen" description="Scan bonnen, controleer de gegevens en houd je administratie bij." />
+      <PageHeader title="Bonnen en uitgaven" description="Scan bonnen, controleer de gegevens en houd je administratie bij." />
       <div className="grid items-start gap-6 lg:grid-cols-[380px_1fr]">
         <Card className="lg:sticky lg:top-6">
           <CardHeader><CardTitle>{form.id ? "Uitgave bewerken" : "Bon scannen of uploaden"}</CardTitle></CardHeader>
           <CardContent>
             <input ref={fileRef} id="receipt" type="file" accept="image/*,application/pdf" capture="environment" onChange={(event) => void scan(event.target.files?.[0])} className="sr-only" disabled={scanning} />
-            <label htmlFor="receipt" className={`flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-4 py-8 text-center transition ${scanning ? "border-brand-300 bg-brand-50" : "border-slate-300 bg-slate-50 hover:border-brand-400 hover:bg-brand-50"}`}>
+            <label htmlFor="receipt" className={`flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed px-4 py-8 text-center transition ${scanning ? "border-brand-300 bg-brand-50" : "border-slate-300 bg-slate-50 hover:border-brand-400 hover:bg-brand-50"}`}>
               {scanning ? <LoaderCircle className="mb-3 size-8 animate-spin text-brand-600" /> : <span className="mb-3 flex gap-2 text-brand-700"><Camera className="size-8" /><Upload className="size-8" /></span>}
               <span className="font-medium text-slate-900">{scanning ? "Document wordt gelezen…" : "Foto maken of bestand kiezen"}</span>
               <span className="mt-1 text-xs text-slate-500">JPG, PNG, WebP of PDF · max 8 MB</span>
@@ -232,17 +232,16 @@ export function ExpensesView() {
         <section>
           <h2 className="mb-3 text-lg font-semibold text-slate-950">Recente uitgaven</h2>
           {loading ? <div className="grid gap-3">{[1, 2, 3].map((item) => <Skeleton key={item} className="h-24" />)}</div> : expenses.length === 0 ? <EmptyState icon={ReceiptText} title="Nog geen uitgaven" description="Scan je eerste bon of voer een uitgave handmatig in." /> : (
-            <div className="grid gap-3">
+            <ul className="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white">
               {expenses.map((expense) => (
-                <Card key={expense.id} className="p-4">
+                <li key={expense.id} className="px-5 py-3">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                    <span className="hidden rounded-xl bg-orange-50 p-3 text-orange-600 sm:block"><ReceiptText className="size-5" /></span>
                     <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><span className="font-medium text-slate-950">{expense.supplier}</span><ExpenseStatusBadge status={expense.status} /></div><p className="mt-1 text-sm text-slate-500">{formatDate(expense.date)} · {expense.category}</p></div>
-                    <div className="flex items-center justify-between gap-3"><span className="font-semibold">{formatCurrency(expense.totalCents)}</span><div className="flex">{expense.status === "TE_CONTROLEREN" ? <Button variant="ghost" size="icon" onClick={() => markProcessed(expense)} title="Markeer als verwerkt"><Check /></Button> : null}<Button variant="ghost" size="icon" onClick={() => edit(expense)} title="Bewerken"><Pencil /></Button><Button variant="ghost" size="icon" onClick={() => remove(expense)} title="Verwijderen" className="text-red-600"><Trash2 /></Button></div></div>
+                    <div className="flex items-center justify-between gap-3"><span className="font-semibold">{formatCurrency(expense.totalCents)}</span><div className="flex">{expense.status === "TE_CONTROLEREN" ? <Button variant="ghost" size="icon" onClick={() => markProcessed(expense)} title="Markeer als verwerkt" aria-label={`${expense.supplier}: markeer als verwerkt`}><Check /></Button> : null}<Button variant="ghost" size="icon" onClick={() => edit(expense)} title="Bewerken" aria-label={`${expense.supplier}: bewerken`}><Pencil /></Button><Button variant="ghost" size="icon" onClick={() => remove(expense)} title="Verwijderen" aria-label={`${expense.supplier}: verwijderen`} className="text-red-600"><Trash2 /></Button></div></div>
                   </div>
-                </Card>
+                </li>
               ))}
-            </div>
+            </ul>
           )}
         </section>
       </div>

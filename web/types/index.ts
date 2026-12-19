@@ -31,7 +31,7 @@ export interface ClientDTO {
   city: string;
   kvkNumber: string;
   vatNumber: string;
-  totalRevenueCents?: number;
+  receivedCents?: number;
   outstandingCents?: number;
 }
 
