@@ -12,19 +12,19 @@ export const dynamic = "force-dynamic";
 
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const user = await requireUser();
+    const ctx = await requireUser();
     const { id } = await params;
     const [invoice, profile] = await Promise.all([
-      prisma.invoice.findFirst({ where: { id, userId: user.id }, include: invoiceInclude }),
-      ensureProfile(user.id),
+      prisma.invoice.findFirst({ where: { id, organizationId: ctx.organizationId }, include: invoiceInclude }),
+      ensureProfile(ctx),
     ]);
     if (!invoice) throw new HttpError(404, "Factuur niet gevonden");
     const presented = presentInvoice(invoice, profile);
     const logoUrl = presented.seller ? presented.seller.logoUrl : profile.logoUrl;
     let logoDataUrl: string | undefined;
-    if (logoUrl && isOwnedUploadUrl(user.id, logoUrl, true)) {
+    if (logoUrl && isOwnedUploadUrl(ctx, logoUrl, true)) {
       const parts = logoUrl.split("/");
-      const file = await readUpload(user.id, parts.at(-2) || "", parts.at(-1) || "");
+      const file = await readUpload(ctx, parts.at(-2) || "", parts.at(-1) || "");
       logoDataUrl = `data:${file.contentType};base64,${file.data.toString("base64")}`;
     }
     const document = createElement(InvoicePDF, {

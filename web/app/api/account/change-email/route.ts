@@ -15,7 +15,7 @@ const changeEmailSchema = z.object({
 
 export async function POST(request: Request) {
   try {
-    const user = await requireUser();
+    const ctx = await requireUser();
     const input = changeEmailSchema.parse(await request.json());
     const requestHeaders = await headers();
 
@@ -26,7 +26,7 @@ export async function POST(request: Request) {
     });
 
     const normalized = input.newEmail.trim().toLowerCase();
-    if (normalized === user.email.toLowerCase()) {
+    if (normalized === ctx.user.email.toLowerCase()) {
       throw new HttpError(400, "Dit is al je huidige e-mailadres");
     }
 
@@ -41,13 +41,13 @@ export async function POST(request: Request) {
     });
 
     await logSecurityEvent({
-      userId: user.id,
+      userId: ctx.user.id,
       type: "AUTH_EMAIL_CHANGE_REQUESTED",
     });
     // Notify the current address so abuse is visible to the account owner.
     await sendEmailChangeNotice({
-      to: user.email,
-      name: user.name,
+      to: ctx.user.email,
+      name: ctx.user.name,
       newEmail: normalized,
     });
 

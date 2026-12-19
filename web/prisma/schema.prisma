@@ -20,7 +20,8 @@ model User {
   accounts          Account[]
   twoFactors        TwoFactor[]
   securityEvents    SecurityEvent[]
-  profile           UserProfile?
+  memberships       Membership[]
+  profiles          UserProfile[]
   clients           Client[]
   invoices          Invoice[]
   expenses          Expense[]
@@ -75,9 +76,11 @@ model Verification {
 }
 
 model UserProfile {
-  id                    String   @id @default(cuid())
-  userId                String   @unique
-  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id             String       @id @default(cuid())
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organizationId String       @unique
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   companyName           String   @default("")
   address               String   @default("")
   postalCode            String   @default("")
@@ -98,9 +101,11 @@ model UserProfile {
 }
 
 model Client {
-  id            String      @id @default(cuid())
-  userId        String
-  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id             String       @id @default(cuid())
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   companyName   String
   contactPerson String      @default("")
   email         String      @default("")
@@ -115,12 +120,15 @@ model Client {
   timeEntries   TimeEntry[]
 
   @@index([userId, companyName])
+  @@index([organizationId])
 }
 
 model Invoice {
-  id               String        @id @default(cuid())
+  id               String       @id @default(cuid())
   userId           String
-  user             User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user             User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organizationId   String
+  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   clientId         String
   client           Client        @relation(fields: [clientId], references: [id], onDelete: Restrict)
   invoiceNumber    String
@@ -141,8 +149,9 @@ model Invoice {
   items            InvoiceItem[]
   timeEntries      TimeEntry[]
 
-  @@unique([userId, documentType, invoiceNumber])
+  @@unique([organizationId, documentType, invoiceNumber])
   @@index([userId, status, dueDate])
+  @@index([organizationId, status, dueDate])
   @@index([clientId])
 }
 
@@ -159,9 +168,11 @@ model InvoiceItem {
 }
 
 model Expense {
-  id               String   @id @default(cuid())
-  userId           String
-  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id             String       @id @default(cuid())
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   supplier         String
   date             DateTime
   amountExclCents  Int
@@ -175,12 +186,15 @@ model Expense {
   updatedAt        DateTime @updatedAt
 
   @@index([userId, date])
+  @@index([organizationId, date])
 }
 
 model TimeEntry {
-  id               String    @id @default(cuid())
+  id               String       @id @default(cuid())
   userId           String
-  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user             User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organizationId   String
+  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   clientId         String
   client           Client    @relation(fields: [clientId], references: [id], onDelete: Restrict)
   projectName      String    @default("")
@@ -196,18 +210,52 @@ model TimeEntry {
   updatedAt        DateTime  @updatedAt
 
   @@index([userId, clientId, isBilled])
+  @@index([organizationId, clientId, isBilled])
   @@index([invoiceId])
 }
 
 model InvoiceCounter {
-  id           String @id @default(cuid())
-  userId       String
-  user         User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id             String       @id @default(cuid())
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   year         Int
   documentType String @default("FACTUUR")
   lastNumber   Int    @default(0)
 
-  @@unique([userId, year, documentType])
+  @@unique([organizationId, year, documentType])
+}
+
+model Organization {
+  id          String         @id @default(cuid())
+  name        String
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  memberships Membership[]
+  profiles    UserProfile[]
+  clients     Client[]
+  invoices    Invoice[]
+  expenses    Expense[]
+  timeEntries TimeEntry[]
+  counters    InvoiceCounter[]
+
+  @@map("organization")
+}
+
+model Membership {
+  id             String       @id @default(cuid())
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  role           String       @default("OWNER")
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@unique([userId, organizationId])
+  @@index([organizationId])
+  @@map("membership")
 }
 
 model TwoFactor {

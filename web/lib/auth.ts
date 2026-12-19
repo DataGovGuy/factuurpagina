@@ -16,6 +16,7 @@ import {
   logSecurityEvent,
   registerFailedLogin,
 } from "./security";
+import { ensureDefaultOrganization } from "./organization";
 
 const localSecret = "local-only-secret-with-at-least-32-characters";
 if (!process.env.BETTER_AUTH_SECRET && process.env.NODE_ENV === "production") {
@@ -216,6 +217,21 @@ export const auth = betterAuth({
   hooks: {
     before: loginLockHook,
     after: authAuditHook,
+  },
+  databaseHooks: {
+    user: {
+      create: {
+        // Nieuwe registraties krijgen direct een eigen organisatie met rol
+        // OWNER (ADR-0010), zodat ze meteen kunnen werken.
+        after: async (user) => {
+          try {
+            await ensureDefaultOrganization(user.id, { name: user.name });
+          } catch (error) {
+            console.error("Standaardorganisatie aanmaken mislukt", { userId: user.id, error });
+          }
+        },
+      },
+    },
   },
   trustedOrigins: [process.env.NEXT_PUBLIC_APP_URL, process.env.BETTER_AUTH_URL].filter(
     (value): value is string => Boolean(value),

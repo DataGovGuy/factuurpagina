@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { errorResponse, requireUser } from "@/lib/api";
+import { errorResponse, requireUser, requireWriter } from "@/lib/api";
 import { prisma } from "@/lib/prisma";
 import { clientInputSchema } from "@/lib/validations";
 
@@ -40,9 +40,9 @@ function presentClient(client: {
 
 export async function GET() {
   try {
-    const user = await requireUser();
+    const ctx = await requireUser();
     const clients = await prisma.client.findMany({
-      where: { userId: user.id },
+      where: { organizationId: ctx.organizationId },
       include: clientInclude,
       orderBy: { companyName: "asc" },
     });
@@ -54,9 +54,12 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
-    const user = await requireUser();
+    const ctx = await requireWriter();
     const input = clientInputSchema.parse(await request.json());
-    const client = await prisma.client.create({ data: { ...input, userId: user.id }, include: clientInclude });
+    const client = await prisma.client.create({
+      data: { ...input, userId: ctx.userId, organizationId: ctx.organizationId },
+      include: clientInclude,
+    });
     return NextResponse.json(presentClient(client), { status: 201 });
   } catch (error) {
     return errorResponse(error);
