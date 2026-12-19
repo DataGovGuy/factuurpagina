@@ -12,6 +12,7 @@ import {
   FolderOpen,
   Gauge,
   LogOut,
+  MessagesSquare,
   Plus,
   ReceiptText,
   ScanLine,
@@ -89,6 +90,11 @@ export function AppShell({ children, user }: {
             <span className="hidden sm:block">
               <Button variant="ghost" size="icon" asChild aria-label="Strategie">
                 <Link href="/strategie"><Target /></Link>
+              </Button>
+            </span>
+            <span className="hidden sm:block">
+              <Button variant="ghost" size="icon" asChild aria-label="Managementvergadering">
+                <Link href="/vergadering"><MessagesSquare /></Link>
               </Button>
             </span>
             <Button variant="ghost" size="icon" asChild aria-label="Beveiliging">

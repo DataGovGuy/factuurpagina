@@ -243,6 +243,8 @@ model Organization {
   documents   Document[]
   objectives  Objective[]
   decisions   Decision[]
+  meetings    Meeting[]
+  advices     Advice[]
 
   @@map("organization")
 }
@@ -376,4 +378,39 @@ model Decision {
 
   @@index([organizationId])
   @@map("decision")
+}
+
+model Meeting {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  question       String
+  agentKeys      String       @default("[]")
+  status         String       @default("OPEN")
+  createdBy      String
+  createdAt      DateTime     @default(now())
+  completedAt    DateTime?
+  advices        Advice[]
+
+  @@index([organizationId])
+  @@map("meeting")
+}
+
+model Advice {
+  id               String       @id @default(cuid())
+  meetingId        String
+  meeting          Meeting      @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  organizationId   String
+  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  agentKey         String
+  agentName        String
+  content          String
+  sources          String       @default("[]")
+  contextSnapshot  String       @default("{}")
+  model            String       @default("")
+  createdAt        DateTime     @default(now())
+
+  @@index([meetingId])
+  @@index([organizationId])
+  @@map("advice")
 }

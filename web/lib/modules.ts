@@ -73,9 +73,9 @@ export const modules: ModuleDefinition[] = [
     name: "AI Board of Directors",
     description: "Virtueel managementteam met controleerbare adviezen en bronvermelding.",
     domain: "CDO",
-    status: "planned",
+    status: "active",
     routes: ["/vergadering"],
-    dataModels: [],
+    dataModels: ["Meeting", "Advice"],
   },
 ];
 
