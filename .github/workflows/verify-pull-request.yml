@@ -1,0 +1,53 @@
+name: Verify pull request
+
+# Runs the quality gate before a merge. This workflow never deploys and uses
+# no repository secrets; the production deploy stays in deploy-production.yml.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Lint, typecheck, tests and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    env:
+      # Dummy URL: generating the Prisma client and building do not connect.
+      DATABASE_URL: "postgresql://ci:ci@localhost:5432/ci"
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Tests
+        run: npm test
+
+      - name: Build
+        # "build" does not run migrations (only "vercel-build" does). The build
+        # requires an auth secret, so generate a throwaway value per run.
+        run: BETTER_AUTH_SECRET="$(openssl rand -hex 32)" npm run build
