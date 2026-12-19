@@ -96,6 +96,14 @@ async function send({
   html: string;
   text: string;
 }) {
+  // Log-only transport voor development en tests: verstuurt geen echte mail
+  // en verbruikt dus geen Resend-quotum. Zet EMAIL_TRANSPORT=log in .env.local.
+  // Productie gebruikt altijd het echte Resend-transport.
+  if (process.env.EMAIL_TRANSPORT === "log" && process.env.NODE_ENV !== "production") {
+    console.info("[email:log]", { to, subject, text: text.slice(0, 200) });
+    return;
+  }
+
   if (!resend) {
     throw new Error(
       "RESEND_API_KEY is niet geconfigureerd; e-mail kan niet worden verzonden.",
