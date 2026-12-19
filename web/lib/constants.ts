@@ -17,6 +17,7 @@ export const invoiceStatusStyles: Record<InvoiceStatus, string> = {
 export const expenseStatusLabels: Record<ExpenseStatus, string> = {
   TE_CONTROLEREN: "Te controleren",
   VERWERKT: "Verwerkt",
+  VERVALLEN: "Vervallen",
 };
 
 export const expenseCategories = [

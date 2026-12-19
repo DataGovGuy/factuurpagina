@@ -1,7 +1,7 @@
 export const INVOICE_STATUSES = ["CONCEPT", "VERZONDEN", "BETAALD", "TE_LAAT"] as const;
 export type InvoiceStatus = (typeof INVOICE_STATUSES)[number];
 export type DocumentType = "FACTUUR" | "OFFERTE" | "CREDITNOTA";
-export type ExpenseStatus = "TE_CONTROLEREN" | "VERWERKT";
+export type ExpenseStatus = "TE_CONTROLEREN" | "VERWERKT" | "VERVALLEN";
 export type VatPercentage = 0 | 9 | 21;
 
 /**

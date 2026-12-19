@@ -9,7 +9,7 @@ export function InvoiceStatusBadge({ status }: { status: InvoiceStatus }) {
 
 export function ExpenseStatusBadge({ status }: { status: ExpenseStatus }) {
   return (
-    <Badge variant={status === "VERWERKT" ? "green" : "orange"}>
+    <Badge variant={status === "VERWERKT" ? "green" : status === "VERVALLEN" ? "default" : "orange"}>
       {expenseStatusLabels[status]}
     </Badge>
   );

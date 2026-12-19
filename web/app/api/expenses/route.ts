@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { errorResponse, HttpError, requireUser, requireWriter } from "@/lib/api";
 import { prisma } from "@/lib/prisma";
+import { logSecurityEvent } from "@/lib/security";
 import { presentExpense } from "@/lib/serializers";
 import { isOwnedUploadUrl } from "@/lib/storage";
 import { expenseInputSchema } from "@/lib/validations";
@@ -36,6 +37,13 @@ export async function POST(request: Request) {
         totalCents: input.amountExclCents + input.vatAmountCents,
       },
     });
+    if (expense.status === "VERWERKT") {
+      await logSecurityEvent({
+        userId: ctx.userId,
+        type: "EXPENSE_PROCESSED",
+        metadata: { organizationId: ctx.organizationId, expenseId: expense.id },
+      });
+    }
     return NextResponse.json(presentExpense(expense), { status: 201 });
   } catch (error) {
     return errorResponse(error);

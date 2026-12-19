@@ -138,3 +138,11 @@ Opgeleverd: codebase-analyse, pragmatische doelarchitectuur, implementatieplan e
   overzicht, en bedragen per relatie na aftrek van creditnota's.
 - **Ronde 6**: naam, beeldmerk, inlogschermen, e-mails en een neutrale factuur-PDF.
   De URL, het Vercel-project en de repository heten nog `factuurpagina`.
+
+## Bewaarplicht
+
+- **Bonnen**: een verwerkte bon ligt vast (`web/lib/expense-rules.ts`). Corrigeren
+  gaat via vervallen verklaren en opnieuw invoeren; verwijderen kan alleen vóór
+  verwerking. Verwerken, vervallen verklaren en verwijderen staan in het auditlog.
+- **Volgt**: de database weigert een gebruiker of organisatie te verwijderen zolang
+  er facturen, bonnen of uren aan hangen.
