@@ -17,7 +17,7 @@ Mobile-first facturatie- en urenregistratie voor Nederlandse zzp'ers en het mkb.
 - Uitgaven met camera/upload, lokale OCR of OpenAI Vision en verplichte controle van de uitkomst
 - Klantkaarten met omzet en openstaande posten
 - Start/stop-timer en handmatige urenregistratie; open uren importeren in een factuur
-- E-mail/wachtwoord-authenticatie met Better Auth en beveiligde, gebruikersspecifieke API-routes
+- E-mail/wachtwoord-authenticatie met Better Auth, verplichte e-mailverificatie, wachtwoordreset, optionele tweefactorauthenticatie (TOTP) en beveiligde, gebruikersspecifieke API-routes
 - Bedragen worden als integer eurocenten opgeslagen om afrondingsfouten te voorkomen
 
 ## Stack
@@ -49,7 +49,22 @@ Open http://localhost:3000 en log in met:
 - **E-mail:** `demo@factuurpagina.nl`
 - **Wachtwoord:** `Demo1234!`
 
-De seed is idempotent voor het demo-account: bij opnieuw uitvoeren worden alleen de demo-administratie en demo-data vervangen. Andere accounts blijven behouden.
+De seed is idempotent voor het demo-account: bij opnieuw uitvoeren worden alleen de demo-administratie en demo-data vervangen. Andere accounts blijven behouden. De seed weigert in productie tenzij `ALLOW_DEMO_SEED=true` expliciet is gezet; alleen het lokaal geseede demo-account is vooraf geverifieerd.
+
+## Authenticatie en beveiliging
+
+De app gebruikt Better Auth met de volgende professionele SaaS-beveiliging:
+
+- **Registratie met e-mailverificatie.** Na registratie ontvangt de gebruiker een eenmalige verificatielink (24 uur geldig). Inloggen is pas mogelijk nadat het e-mailadres is bevestigd; dit wordt server-side afgedwongen in `requireUser()` en in de beveiligde layout, niet alleen in de UI. De verificatiemail kan opnieuw worden verstuurd.
+- **Wachtwoord vergeten.** Een eenmalige resetlink (60 minuten geldig) per e-mail. Na een geslaagde reset worden alle bestaande sessies op alle apparaten ingetrokken en ontvangt de gebruiker een bevestigingsmail.
+- **Inloggen.** Optie om ingelogd te blijven, wachtwoord zichtbaar/onzichtbaar maken, generieke foutmeldingen die niet prijsgeven of een account bestaat, en een lockout na 5 mislukte pogingen (15 minuten, per e-mailadres via een HMAC-hash in `loginAttempt`).
+- **Tweefactorauthenticatie (optioneel).** TOTP via een authenticator-app met QR-code en eenmalige back-upcodes, te beheren op `/beveiliging`. Inloggen vereist dan een extra code; na herhaaldelijk falen volgt een tijdelijke lockout.
+- **Accountbeveiliging op `/beveiliging`.** Wachtwoord wijzigen (met huidig wachtwoord, andere apparaten worden uitgelogd), e-mailadres wijzigen (nieuw adres moet eerst geverifieerd worden; het oude adres krijgt een melding), actieve sessies bekijken en afzonderlijk of collectief intrekken. Gevoelige wijzigingen vereisen opnieuw authenticatie met het wachtwoord.
+- **Rate limiting** op registratie, inloggen, verificatie en wachtwoordreset (database-backed, dus ook over meerdere server-instanties).
+- **Auditlogging** in `securityEvent` voor relevante beveiligingsgebeurtenissen, zonder wachtwoorden, tokens of andere geheimen.
+- **Transactionele e-mail** via Resend (`lib/email.ts`) met professionele templates in de huisstijl voor verificatie, welcome, wachtwoordreset, wachtwoord- en e-mailwijziging. Zonder `RESEND_API_KEY` wordt een fout gemeld; er wordt nooit gesimuleerd.
+
+Bestaande users worden door de migratie **niet** automatisch als geverifieerd gemarkeerd. Wie zijn e-mailadres nooit heeft bevestigd, moet dat alsnog doen via de verificatiemail (opnieuw te versturen vanaf de inlogpagina).
 
 ## Scripts
 
@@ -101,12 +116,18 @@ Productie gebruikt **Neon PostgreSQL** en **private Vercel Blob**. Lokaal blijve
    | `BETTER_AUTH_URL` | De live HTTPS-URL, bijvoorbeeld `https://factuurpagina.vercel.app` |
    | `NEXT_PUBLIC_APP_URL` | Dezelfde live HTTPS-URL |
    | `STORAGE_DRIVER` | `vercel-blob` |
+   | `RESEND_API_KEY` | API-sleutel van Resend voor transactionele e-mail (alleen verzendrecht) |
+   | `EMAIL_FROM` | Afzender, bijvoorbeeld `Factuurpagina <no-reply@diplobots.eu>` op een geverifieerd domein |
+   | `EMAIL_REPLY_TO` | Optional reply-adres voor ontvangers |
+   | `EMAIL_TEST_RECIPIENT` | Alleen voor development/preview: stuur alle mail naar één testadres; leeg laten in productie |
 
 `npm run vercel-build` voert vóór `next build` altijd `prisma migrate deploy --config prisma.postgresql.config.ts` uit. Migraties gebruiken bij Neon de directe `DATABASE_URL_UNPOOLED`-verbinding (met `DATABASE_URL` als fallback); de app zelf gebruikt de pooled `DATABASE_URL`. De initiële migratie staat in `prisma/migrations/postgresql/`. Voer `db:seed` niet op productie uit tenzij demo-data daar expliciet gewenst is.
 
 ### Beheer na livegang
 
-- Koppel een e-mailprovider als je facturen werkelijk wilt versturen. **Markeer als verzonden** wijzigt bewust alleen de status; er wordt geen e-mail verzonden.
+- Controleer dat transactionele e-mail (Resend) in productie werkt door een testaccount te registreren en de verificatiemail te ontvangen. Zonder werkende e-mail kan niemand registreren of zijn wachtwoord resetten.
+- Bestaande users met een onbevestigd e-mailadres kunnen na de update niet inloggen tot ze hun adres bevestigen; stuur ze eventueel proactief een verificatiemail.
+- Koppel een e-mailprovider als je facturen werkelijk wilt versturen. **Markeer als verzonden** wijzigt bewust alleen de status; er wordt geen factuur-e-mail verzonden.
 - Stel monitoring, back-ups, logging en eventueel een eigen domeinaam in.
 - Laat een boekhouder de definitieve factuurtemplates en BTW-scenario's (inclusief KOR en verleggingsregelingen) voor jouw situatie controleren.
 

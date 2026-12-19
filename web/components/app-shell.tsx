@@ -13,6 +13,7 @@ import {
   ReceiptText,
   ScanLine,
   Settings,
+  ShieldCheck,
   TimerReset,
   Users,
 } from "lucide-react";
@@ -68,6 +69,9 @@ export function AppShell({ children, user }: {
               <div className="text-sm font-medium text-slate-900">{user.name}</div>
               <div className="text-xs text-slate-500">{user.email}</div>
             </div>
+            <Button variant="ghost" size="icon" asChild aria-label="Beveiliging">
+              <Link href="/beveiliging"><ShieldCheck /></Link>
+            </Button>
             <Button variant="ghost" size="icon" asChild aria-label="Instellingen">
               <Link href="/instellingen"><Settings /></Link>
             </Button>

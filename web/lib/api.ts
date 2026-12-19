@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
-import { getCurrentUser } from "./auth";
+import { getSessionUser } from "./auth";
 
 export class HttpError extends Error {
   constructor(
@@ -12,9 +12,19 @@ export class HttpError extends Error {
   }
 }
 
+/**
+ * Server-side guard for all authenticated API routes.
+ *
+ * Requires a valid session AND a verified email address. Every resource
+ * query must additionally scope on the returned user id, so users can never
+ * reach another account's invoices, clients or company data.
+ */
 export async function requireUser() {
-  const user = await getCurrentUser();
+  const user = await getSessionUser();
   if (!user) throw new HttpError(401, "Niet aangemeld");
+  if (!user.emailVerified) {
+    throw new HttpError(403, "Bevestig eerst je e-mailadres");
+  }
   return user;
 }
 

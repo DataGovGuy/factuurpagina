@@ -15,15 +15,48 @@ function daysFromNow(days: number) {
   return date;
 }
 
+/**
+ * Creates the demo user directly in the database with a properly hashed
+ * credential account. This deliberately does NOT go through signUpEmail:
+ * seeding must never send real verification email, and the local demo
+ * account is explicitly marked as verified so it can be used for local
+ * development and testing.
+ */
+async function createDemoUser() {
+  const context = await auth.$context;
+  const hashedPassword = await context.password.hash(demoPassword);
+  const user = await prisma.user.create({
+    data: {
+      name: "Demo Ondernemer",
+      email: demoEmail,
+      // Only the locally seeded demo account is pre-verified. Real users
+      // always verify their own email address via the verification link.
+      emailVerified: true,
+    },
+  });
+  await prisma.account.create({
+    data: {
+      accountId: user.id,
+      providerId: "credential",
+      userId: user.id,
+      password: hashedPassword,
+    },
+  });
+  return user;
+}
+
 async function main() {
+  if (process.env.NODE_ENV === "production" && process.env.ALLOW_DEMO_SEED !== "true") {
+    throw new Error(
+      "Seeden is uitgeschakeld in productie. Zet ALLOW_DEMO_SEED=true om dit bewust toe te staan.",
+    );
+  }
+
   const existingUser = await prisma.user.findUnique({
     where: { email: demoEmail },
     select: { id: true },
   });
-  const user = existingUser ?? (await auth.api.signUpEmail({
-    body: { name: "Demo Ondernemer", email: demoEmail, password: demoPassword },
-    headers: new Headers({ origin: process.env.BETTER_AUTH_URL || "http://localhost:3000" }),
-  })).user;
+  const user = existingUser ?? (await createDemoUser());
 
   await prisma.invoice.deleteMany({ where: { userId: user.id } });
   await prisma.expense.deleteMany({ where: { userId: user.id } });
