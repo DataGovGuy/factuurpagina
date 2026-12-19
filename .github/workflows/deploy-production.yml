@@ -18,6 +18,10 @@ jobs:
     name: Verify (lint, typecheck, tests)
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      # Dummy-URL: prisma generate (postinstall) hoeft niet te verbinden,
+      # maar de prisma-config vereist een resolveerbare DATABASE_URL.
+      DATABASE_URL: "postgresql://ci:ci@localhost:5432/ci"
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
