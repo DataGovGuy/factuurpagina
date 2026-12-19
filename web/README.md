@@ -2,6 +2,8 @@
 
 Mobile-first facturatie- en urenregistratie voor Nederlandse zzp'ers en het mkb. Deze Next.js-app staat bewust in `web/`; de oorspronkelijke statische GitHub Pages-pagina in de root blijft ongewijzigd.
 
+> **Richting:** dit is de CFO-module en eerste bouwsteen van **Diplobots** — een modulair platform met als eindbeeld een managementcockpit (CEO-cockpit) met een AI Board of Directors. Lees vóór vervolgwerk eerst [`docs/diplobots-doelarchitectuur.md`](../docs/diplobots-doelarchitectuur.md) (brondocument: `docs/20261219_Diplobots-doelarchitectuur.pdf`). Kern voor deze app: modulair monolith, tenant-first denken, RBAC-basis, versieerde API-contracten en een dunne AI-interface — geen microservices.
+
 🌐 Live productie: [https://factuurpagina.vercel.app](https://factuurpagina.vercel.app)
 
 ## Functionaliteit
