@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { get, put } from "@vercel/blob";
+import { del, get, put } from "@vercel/blob";
 import { HttpError } from "./errors";
 
 /**
@@ -110,4 +110,24 @@ export async function readUpload(actor: StorageActor, ownerKey: string, filename
   } catch {
     throw new HttpError(404, "Bestand niet gevonden");
   }
+}
+
+/**
+ * Verwijdert een upload. Alleen bestanden onder de eigen organisatie-prefix
+ * (of legacy eigen userId-prefix) mogen worden verwijderd.
+ */
+export async function deleteUpload(actor: StorageActor, url: string) {
+  const match = /^\/api\/uploads\/([^/]+)\/([a-f0-9-]+\.(?:jpg|png|webp|pdf))$/.exec(url);
+  if (!match) throw new HttpError(400, "Ongeldige bestands-URL");
+  const [, ownerKey, filename] = match;
+  if (ownerKey !== actor.organizationId && ownerKey !== actor.userId) {
+    throw new HttpError(403, "Je kunt alleen eigen bestanden verwijderen");
+  }
+
+  if (usesBlobStorage()) {
+    await del(`${ownerKey}/${filename}`, { storeId: blobStoreId() });
+    return;
+  }
+
+  await rm(path.join(/* turbopackIgnore: true */ storageRoot(), ownerKey, filename), { force: true });
 }

@@ -4,17 +4,20 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import {
+  Briefcase,
   Building2,
   Clock3,
   FilePlus2,
   FileText,
-  LayoutDashboard,
+  FolderOpen,
+  Gauge,
   LogOut,
   Plus,
   ReceiptText,
   ScanLine,
   Settings,
   ShieldCheck,
+  Target,
   TimerReset,
   Users,
 } from "lucide-react";
@@ -30,7 +33,7 @@ import { signOut } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
 
 const navigation = [
-  { href: "/", label: "Home", icon: LayoutDashboard },
+  { href: "/cockpit", label: "Cockpit", icon: Gauge },
   { href: "/facturen", label: "Facturen", icon: FileText },
   { href: "/uitgaven", label: "Bonnen", icon: ReceiptText },
   { href: "/uren", label: "Uren", icon: Clock3 },
@@ -73,6 +76,21 @@ export function AppShell({ children, user }: {
             <Button variant="ghost" size="icon" asChild aria-label="Organisatie">
               <Link href="/organisatie"><Building2 /></Link>
             </Button>
+            <span className="hidden sm:block">
+              <Button variant="ghost" size="icon" asChild aria-label="Bedrijfsdossier">
+                <Link href="/dossier"><Briefcase /></Link>
+              </Button>
+            </span>
+            <span className="hidden sm:block">
+              <Button variant="ghost" size="icon" asChild aria-label="Documenten">
+                <Link href="/documenten"><FolderOpen /></Link>
+              </Button>
+            </span>
+            <span className="hidden sm:block">
+              <Button variant="ghost" size="icon" asChild aria-label="Strategie">
+                <Link href="/strategie"><Target /></Link>
+              </Button>
+            </span>
             <Button variant="ghost" size="icon" asChild aria-label="Beveiliging">
               <Link href="/beveiliging"><ShieldCheck /></Link>
             </Button>

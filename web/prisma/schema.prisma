@@ -239,6 +239,10 @@ model Organization {
   expenses    Expense[]
   timeEntries TimeEntry[]
   counters    InvoiceCounter[]
+  legalEntities LegalEntity[]
+  documents   Document[]
+  objectives  Objective[]
+  decisions   Decision[]
 
   @@map("organization")
 }
@@ -307,4 +311,69 @@ model SecurityEvent {
   @@index([userId, createdAt])
   @@index([type, createdAt])
   @@map("securityEvent")
+}
+
+model LegalEntity {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name           String
+  legalForm      String       @default("BV")
+  kvkNumber      String       @default("")
+  vatId          String       @default("")
+  address        String       @default("")
+  postalCode     String       @default("")
+  city           String       @default("")
+  isDefault      Boolean      @default(false)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@index([organizationId])
+  @@map("legalEntity")
+}
+
+model Document {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name           String
+  url            String
+  contentType    String
+  sizeBytes      Int          @default(0)
+  uploadedBy     String
+  createdAt      DateTime     @default(now())
+
+  @@index([organizationId])
+  @@map("document")
+}
+
+model Objective {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  title          String
+  description    String       @default("")
+  status         String       @default("ACTIEF")
+  targetDate     DateTime?
+  createdBy      String
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@index([organizationId])
+  @@map("objective")
+}
+
+model Decision {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  title          String
+  context        String       @default("")
+  decision       String
+  decidedAt      DateTime     @default(now())
+  createdBy      String
+  createdAt      DateTime     @default(now())
+
+  @@index([organizationId])
+  @@map("decision")
 }

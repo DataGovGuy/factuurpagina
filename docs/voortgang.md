@@ -34,7 +34,35 @@ Opgeleverd: codebase-analyse, pragmatische doelarchitectuur, implementatieplan e
 - Eén actieve organisatie tegelijk per gebruiker (wisselen via de cookie); geen "gecombineerd overzicht" over organisaties heen.
 - Factuurnummering en juridische snapshots zijn nu per organisatie; verfijning naar per LegalEntity volgt in een latere fase (conflict 3 uit het architectuuurrapport).
 
-## Fase 3 — CEO Cockpit — nog niet gestart
+## Fase 3 — CEO Cockpit ✅ gebouwd en getest (PR in review, gestacked op fase 2)
+
+### Opgeleverd
+
+- **Datamodel**: vier nieuwe modellen in beide Prisma-schema's, allemaal organisationscoped met cascade-delete: `LegalEntity` (juridische entiteiten met KvK/BTW-id en standaardvlag), `Document` (metadata van geüploade bestanden), `Objective` (doelstellingen met status ACTIEF/BEHAALD/GEPARKEERD en streefdatum) en `Decision` (besluitlogboek met context en besluitdatum).
+- **Migratie** (`prisma/migrations/postgresql/20261219154613_cockpit_dossier_documenten_strategie/`): 4 tabellen + indexen + foreign keys; SQL gevalideerd tegen `prisma migrate diff` (identiek).
+- **API** (alle routes organisationscoped, writes via `requireWriter()`):
+  - `/api/legal-entities` (GET/POST) en `[id]` (PATCH/DELETE); bij `isDefault=true` wordt de vorige standaard entiteit in dezelfde transactie afgezet.
+  - `/api/documents` (GET/POST multipart via `saveUpload`) en `[id]` (DELETE incl. het bestand via nieuwe `deleteUpload` in `lib/storage.ts`).
+  - `/api/objectives` (GET/POST) en `[id]` (PATCH/DELETE).
+  - `/api/decisions` (GET/POST) en `[id]` (DELETE).
+  - `/api/cockpit` (GET): geaggregeerde KPI's (openstaande/vervallen/betaalde facturen, aantallen documenten/entiteiten/besluiten/leden, doelen per status), recente facturen en het moduleregister.
+- **Schermen**: `/cockpit` (KPI-kaarten, modulekaart-overzicht met status, dossier/team-tellers, recent bijgewerkte facturen), `/dossier` (CRUD juridische entiteiten), `/documenten` (upload/lijst/download/verwijder), `/strategie` (doelstellingen met statuswijziging + besluitlogboek).
+- **Navigatie**: bottom-nav "Home" vervangen door "Cockpit" (dashboard blijft bereikbaar via logo en modulekaart); header-iconen voor dossier/documenten/strategie (desktop; mobiel via de cockpit-modulekaarten).
+- **Moduleregister** (`lib/modules.ts`): `ceo-cockpit`, `bedrijfsdossier` en `strategie` staan nu op `active` met eigen datamodellen.
+- **Audit**: nieuwe security-events (LEGAL_ENTITY_*, DOC_*, OBJECTIVE_*, DECISION_*) gelogd zonder gevoelige data.
+- **E-mail**: `EMAIL_TRANSPORT=log` in development zodat tests geen echte mail versturen (Resend-daglimiet); productie verstuurt altijd echt.
+
+### Tests (allemaal geslaagd)
+
+- `npm run build`, `npm run typecheck`, `npm run lint`: groen.
+- **58/58 e2e-tests** tegen lokale dev-server: CRUD voor alle vier modellen, default-entiteit-wissel in transactie, validatie-fouten (400), document upload/download/delete (byte-identiek, bestand weg na delete), cockpit-KPI's en module-statussen, organisatie-isolatie (B ziet niets van A; cross-org writes/downloads 404), VIEWER read-only (lezen 200, writes 403), anoniem 401, audit-events aanwezig.
+- Pagina-smoke-test: `/cockpit`, `/dossier`, `/documenten`, `/strategie` redirecten anonieme bezoekers naar `/login` (307).
+
+### Bekende beperkingen (bewuste scope)
+
+- Document-upload accepteert jpg/png/webp/pdf tot 8 MB (bestaande opslaglimieten); geen mapstructuur of versiebeheer van documenten.
+- Besluitlogboek is append-only in de UI (alleen aanmaken en verwijderen); wijzigen van een geregistreerd besluit gebeurt bewust niet.
+- Factuurnummering blijft per organisatie; koppeling aan een specifieke LegalEntity volgt in een latere fase.
 
 ## Fase 4 — Virtueel managementteam — nog niet gestart
 

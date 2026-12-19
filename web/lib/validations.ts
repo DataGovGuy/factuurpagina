@@ -94,3 +94,32 @@ export const timeEntryInputSchema = z.object({
 }).strict();
 
 export const timeEntryPatchSchema = timeEntryInputSchema.partial();
+
+export const legalEntityInputSchema = z.object({
+  name: z.string().trim().min(1, "Naam is verplicht").max(200),
+  legalForm: text(50).default("BV"),
+  kvkNumber: text(50),
+  vatId: text(50),
+  address: text(300),
+  postalCode: text(50),
+  city: text(100),
+  isDefault: z.boolean().default(false),
+});
+
+export const legalEntityPatchSchema = legalEntityInputSchema.partial();
+
+export const objectiveInputSchema = z.object({
+  title: z.string().trim().min(1, "Titel is verplicht").max(200),
+  description: text(2000),
+  status: z.enum(["ACTIEF", "BEHAALD", "GEPARKEERD"]).default("ACTIEF"),
+  targetDate: dateString.nullable().optional(),
+});
+
+export const objectivePatchSchema = objectiveInputSchema.partial();
+
+export const decisionInputSchema = z.object({
+  title: z.string().trim().min(1, "Titel is verplicht").max(200),
+  context: text(4000),
+  decision: z.string().trim().min(1, "Besluit is verplicht").max(4000),
+  decidedAt: dateString.optional(),
+});
