@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { expenseInputSchema, invoiceInputSchema, invoiceItemInputSchema } from "./validations";
+import {
+  expenseInputSchema,
+  expensePatchSchema,
+  invoiceInputSchema,
+  invoiceItemInputSchema,
+  legalEntityPatchSchema,
+  objectivePatchSchema,
+  timeEntryPatchSchema,
+} from "./validations";
 
 const validItem = {
   description: "Management fee januari",
@@ -100,5 +108,23 @@ describe("expenseInputSchema", () => {
       notes: "",
     });
     expect(result.receiptImageUrl).toBe("/api/uploads/org-1/abc-123.png");
+  });
+});
+
+describe("gedeeltelijke wijzigingen", () => {
+  it("laten velden die niet zijn meegestuurd ongemoeid", () => {
+    expect(expensePatchSchema.parse({ status: "VERWERKT" })).toEqual({ status: "VERWERKT" });
+    expect(expensePatchSchema.parse({ notes: "Lunch" })).toEqual({ notes: "Lunch" });
+    expect(objectivePatchSchema.parse({ status: "BEHAALD" })).toEqual({ status: "BEHAALD" });
+    expect(legalEntityPatchSchema.parse({ city: "Utrecht" })).toEqual({ city: "Utrecht" });
+    expect(timeEntryPatchSchema.parse({ endTime: "2026-12-19T12:00:00Z" })).toEqual({ endTime: "2026-12-19T12:00:00Z" });
+  });
+
+  it("controleren meegestuurde velden nog steeds", () => {
+    expect(expensePatchSchema.parse({ notes: " Lunch ", vatAmountCents: 0 })).toEqual({ notes: "Lunch", vatAmountCents: 0 });
+    expect(expensePatchSchema.safeParse({ status: "ONZIN" }).success).toBe(false);
+    expect(expensePatchSchema.safeParse({ vatAmountCents: -1 }).success).toBe(false);
+    expect(objectivePatchSchema.safeParse({ title: "" }).success).toBe(false);
+    expect(timeEntryPatchSchema.safeParse({ isBilled: true }).success).toBe(false);
   });
 });
