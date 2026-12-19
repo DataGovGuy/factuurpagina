@@ -148,8 +148,8 @@ async function main() {
     paymentReference: "",
     timeEntryIds: [],
     items: [
-      { description: "Merkstrategie en creatief advies", quantity: 1, unitPriceCents: 125000, vatPercentage: 21 },
-      { description: "Workshops en alignment", quantity: 2, unitPriceCents: 45000, vatPercentage: 21 },
+      { description: "Merkstrategie en creatief advies", quantity: 1, unitPriceCents: 125000, vatCategory: "STANDARD" },
+      { description: "Workshops en alignment", quantity: 2, unitPriceCents: 45000, vatCategory: "STANDARD" },
     ],
   });
   await updateInvoice(paidInvoice.id, actor, { status: "BETAALD" });
@@ -163,8 +163,8 @@ async function main() {
     paymentReference: "",
     timeEntryIds: [],
     items: [
-      { description: "Projectmanagement nieuwbouw", quantity: 18, unitPriceCents: 9500, vatPercentage: 21 },
-      { description: "Reiskosten", quantity: 1, unitPriceCents: 8750, vatPercentage: 9 },
+      { description: "Projectmanagement nieuwbouw", quantity: 18, unitPriceCents: 9500, vatCategory: "STANDARD" },
+      { description: "Reiskosten", quantity: 1, unitPriceCents: 8750, vatCategory: "REDUCED" },
     ],
   });
   await createInvoice(actor, {
@@ -177,7 +177,7 @@ async function main() {
     paymentReference: "",
     timeEntryIds: [],
     items: [
-      { description: "Financieel en operationeel advies", quantity: 6.5, unitPriceCents: 11000, vatPercentage: 21 },
+      { description: "Financieel en operationeel advies", quantity: 6.5, unitPriceCents: 11000, vatCategory: "STANDARD" },
     ],
   });
   await createInvoice(actor, {
@@ -190,7 +190,7 @@ async function main() {
     paymentReference: "",
     timeEntryIds: [],
     items: [
-      { description: "Ontwerp sprint website", quantity: 1, unitPriceCents: 245000, vatPercentage: 21 },
+      { description: "Ontwerp sprint website", quantity: 1, unitPriceCents: 245000, vatCategory: "STANDARD" },
     ],
   });
   await createInvoice(actor, {
@@ -203,7 +203,7 @@ async function main() {
     paymentReference: "",
     timeEntryIds: [],
     items: [
-      { description: "Ontwerp en productie interactief jaarrapport", quantity: 1, unitPriceCents: 375000, vatPercentage: 21 },
+      { description: "Ontwerp en productie interactief jaarrapport", quantity: 1, unitPriceCents: 375000, vatCategory: "STANDARD" },
     ],
   });
 

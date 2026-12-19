@@ -115,10 +115,16 @@ export function InvoicePDF({ invoice, profile: liveProfile, logoDataUrl }: {
     : "";
   const contact = [profile.email, profile.phone].filter(Boolean).join("\n");
   const isQuote = invoice.documentType === "OFFERTE";
-  const documentLabel = isQuote ? "OFFERTE" : "FACTUUR";
+  const isCredit = invoice.documentType === "CREDITNOTA";
+  const documentLabel = isQuote ? "OFFERTE" : isCredit ? "CREDITNOTA" : "FACTUUR";
+  const documentTitle = isQuote ? "Offerte" : isCredit ? "Creditnota" : "Factuur";
+  const dateLabel = isQuote ? "Offertedatum" : isCredit ? "Creditnotadatum" : "Factuurdatum";
+  const hasReverseCharge = invoice.items.some((item) => item.vatCategory === "REVERSE_CHARGE");
+  const hasExempt = invoice.items.some((item) => item.vatCategory === "EXEMPT");
+  const showSupplyDate = Boolean(invoice.supplyDate) && invoice.supplyDate !== invoice.issueDate;
 
   return (
-    <Document title={`${isQuote ? "Offerte" : "Factuur"} ${invoice.invoiceNumber}`} author={profile.companyName}>
+    <Document title={`${documentTitle} ${invoice.invoiceNumber}`} author={profile.companyName}>
       <Page size="A4" style={styles.page}>
         <View style={styles.accentBar} fixed />
 
@@ -132,9 +138,21 @@ export function InvoicePDF({ invoice, profile: liveProfile, logoDataUrl }: {
             <Text style={styles.documentTitle}>{documentLabel}</Text>
             <Text style={styles.invoiceNumber}>{invoice.invoiceNumber}</Text>
             <View style={styles.metaRow}>
-              <Text style={styles.metaLabel}>{isQuote ? "Offertedatum" : "Factuurdatum"}</Text>
+              <Text style={styles.metaLabel}>{dateLabel}</Text>
               <Text style={styles.metaValue}>{formatDate(invoice.issueDate)}</Text>
             </View>
+            {showSupplyDate ? (
+              <View style={styles.metaRow}>
+                <Text style={styles.metaLabel}>Leverdatum</Text>
+                <Text style={styles.metaValue}>{formatDate(invoice.supplyDate)}</Text>
+              </View>
+            ) : null}
+            {isCredit && invoice.creditOfNumber ? (
+              <View style={styles.metaRow}>
+                <Text style={styles.metaLabel}>Bij factuur</Text>
+                <Text style={styles.metaValue}>{invoice.creditOfNumber}</Text>
+              </View>
+            ) : null}
             <View style={styles.metaRow}>
               <Text style={styles.metaLabel}>{isQuote ? "Geldig tot" : "Vervaldatum"}</Text>
               <Text style={styles.metaValue}>{formatDate(invoice.dueDate)}</Text>
@@ -147,10 +165,11 @@ export function InvoicePDF({ invoice, profile: liveProfile, logoDataUrl }: {
             <Text style={styles.partyLabel}>Van</Text>
             <Text style={styles.partyName}>{profile.companyName}</Text>
             <Text style={styles.partyText}>{address}</Text>
-            <Text style={styles.partyText}>{`KVK: ${profile.kvkNumber}\nBTW-id: ${profile.vatId}`}</Text>
+            <Text style={styles.partyText}>{`KVK: ${profile.kvkNumber}`}</Text>
+            {profile.vatId ? <Text style={styles.partyText}>{`BTW-id: ${profile.vatId}`}</Text> : null}
           </View>
           <View style={styles.partyCard}>
-            <Text style={styles.partyLabel}>{isQuote ? "Offerte aan" : "Factuur aan"}</Text>
+            <Text style={styles.partyLabel}>{isQuote ? "Offerte aan" : isCredit ? "Creditnota aan" : "Factuur aan"}</Text>
             <Text style={styles.partyName}>{invoice.client?.companyName || "—"}</Text>
             {invoice.client?.contactPerson ? <Text style={styles.partyText}>{`t.a.v. ${invoice.client.contactPerson}`}</Text> : null}
             <Text style={styles.partyText}>{clientAddress}</Text>
@@ -173,7 +192,9 @@ export function InvoicePDF({ invoice, profile: liveProfile, logoDataUrl }: {
               <Text style={styles.description}>{item.description}</Text>
               <Text style={styles.quantity}>{item.quantity.toLocaleString("nl-NL")}</Text>
               <Text style={styles.price}>{formatCurrency(item.unitPriceCents)}</Text>
-              <Text style={styles.vat}>{`${item.vatPercentage}%`}</Text>
+              <Text style={styles.vat}>
+                {item.vatCategory === "EXEMPT" ? "vrijgest." : item.vatCategory === "REVERSE_CHARGE" ? "verlegd" : `${item.vatPercentage}%`}
+              </Text>
               <Text style={[styles.total, styles.lineTotal]}>{formatCurrency(item.lineTotalCents || 0)}</Text>
             </View>
           ))}
@@ -181,8 +202,16 @@ export function InvoicePDF({ invoice, profile: liveProfile, logoDataUrl }: {
 
         <View style={styles.summary} wrap={false}>
           <View style={styles.paymentBox}>
-            <Text style={styles.paymentTitle}>{isQuote ? "Geldigheid" : "Betalingsgegevens"}</Text>
-            {isQuote ? (
+            <Text style={styles.paymentTitle}>{isCredit ? "Verrekening" : isQuote ? "Geldigheid" : "Betalingsgegevens"}</Text>
+            {isCredit ? (
+              <>
+                <View style={styles.paymentRow}>
+                  <Text style={styles.paymentLabel}>Bij factuur</Text>
+                  <Text style={styles.paymentValue}>{invoice.creditOfNumber || "—"}</Text>
+                </View>
+                <Text style={styles.paymentNote}>Dit creditbedrag wordt verrekend met de originele factuur.</Text>
+              </>
+            ) : isQuote ? (
               <>
                 <View style={styles.paymentRow}>
                   <Text style={styles.paymentLabel}>Geldig tot</Text>
@@ -225,8 +254,20 @@ export function InvoicePDF({ invoice, profile: liveProfile, logoDataUrl }: {
                 <Text style={styles.totalValue}>{formatCurrency(entry.amountCents)}</Text>
               </View>
             ))}
+            {hasReverseCharge ? (
+              <View style={styles.totalRow}>
+                <Text style={styles.totalLabel}>BTW verlegd</Text>
+                <Text style={styles.totalValue}>afnemer is verschuldigd</Text>
+              </View>
+            ) : null}
+            {hasExempt ? (
+              <View style={styles.totalRow}>
+                <Text style={styles.totalLabel}>Vrijgesteld van btw</Text>
+                <Text style={styles.totalValue}>art. 11 Wet OB</Text>
+              </View>
+            ) : null}
             <View style={styles.grandTotal}>
-              <Text style={styles.grandLabel}>{isQuote ? "Totaal offerte" : "Totaal te betalen"}</Text>
+              <Text style={styles.grandLabel}>{isCredit ? "Totaal te crediteren" : isQuote ? "Totaal offerte" : "Totaal te betalen"}</Text>
               <Text style={styles.grandAmount}>{formatCurrency(invoice.totalCents)}</Text>
             </View>
           </View>

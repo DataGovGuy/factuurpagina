@@ -88,6 +88,7 @@ model UserProfile {
   country               String   @default("Nederland")
   kvkNumber             String   @default("")
   vatId                 String   @default("")
+  korApplied            Boolean  @default(false)
   iban                  String   @default("")
   bic                   String   @default("")
   email                 String   @default("")
@@ -134,6 +135,9 @@ model Invoice {
   invoiceNumber    String
   issueDate        DateTime
   dueDate          DateTime
+  supplyDate       DateTime?
+  creditOfId       String?
+  creditOfNumber   String?
   documentType     String        @default("FACTUUR")
   status           String        @default("CONCEPT")
   paidAt           DateTime?
@@ -163,6 +167,7 @@ model InvoiceItem {
   quantity        Float   @default(1)
   unitPriceCents  Int
   vatPercentage   Int     @default(21)
+  vatCategory     String  @default("STANDARD")
   lineTotalCents  Int
   sortOrder       Int     @default(0)
 }

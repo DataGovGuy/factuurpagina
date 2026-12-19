@@ -14,7 +14,7 @@ const dateString = z
     return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
   }, "Ongeldige datum");
 const money = z.coerce.number().int().min(0).max(1_000_000_000);
-const vatPercentage = z.union([z.literal(0), z.literal(9), z.literal(21)]);
+const vatCategory = z.enum(["STANDARD", "REDUCED", "ZERO", "EXEMPT", "REVERSE_CHARGE"]);
 
 export const clientInputSchema = z.object({
   companyName: z.string().trim().min(1, "Bedrijfsnaam is verplicht").max(200),
@@ -35,6 +35,7 @@ export const profileInputSchema = z.object({
   country: text(100),
   kvkNumber: text(50),
   vatId: text(50),
+  korApplied: z.boolean().default(false),
   iban: text(100),
   bic: text(50),
   email,
@@ -47,22 +48,54 @@ export const profileInputSchema = z.object({
 
 export const invoiceItemInputSchema = z.object({
   description: z.string().trim().min(1, "Omschrijving is verplicht").max(1000),
-  quantity: z.coerce.number().positive().max(1_000_000),
-  unitPriceCents: money,
-  vatPercentage,
+  // Negatieve aantallen/prijzen zijn alleen toegestaan op creditnota's; de
+  // tekencontrole gebeurt op documentniveau (invoiceInputSchema en lib/invoices.ts).
+  quantity: z.coerce.number().refine((value) => value !== 0, "Aantal mag niet nul zijn").max(1_000_000).min(-1_000_000),
+  unitPriceCents: z.coerce.number().int().min(-1_000_000_000).max(1_000_000_000),
+  vatCategory,
 });
 
-export const invoiceInputSchema = z.object({
-  clientId: z.string().min(1, "Selecteer een klant"),
-  issueDate: dateString,
-  dueDate: dateString.optional(),
-  documentType: z.enum(["FACTUUR", "OFFERTE"]).default("FACTUUR"),
-  status: z.enum(["CONCEPT", "VERZONDEN", "BETAALD"]).default("CONCEPT"),
-  notes: text(2000),
-  paymentReference: text(200),
-  items: z.array(invoiceItemInputSchema).min(1, "Voeg minimaal één factuurregel toe").max(200),
-  timeEntryIds: z.array(z.string()).max(500).default([]),
-});
+export const invoiceInputSchema = z
+  .object({
+    clientId: z.string().min(1, "Selecteer een klant"),
+    issueDate: dateString,
+    dueDate: dateString.optional(),
+    supplyDate: dateString.nullable().optional(),
+    documentType: z.enum(["FACTUUR", "OFFERTE", "CREDITNOTA"]).default("FACTUUR"),
+    creditOfId: z.string().min(1).nullable().optional(),
+    status: z.enum(["CONCEPT", "VERZONDEN", "BETAALD"]).default("CONCEPT"),
+    notes: text(2000),
+    paymentReference: text(200),
+    items: z.array(invoiceItemInputSchema).min(1, "Voeg minimaal één factuurregel toe").max(200),
+    timeEntryIds: z.array(z.string()).max(500).default([]),
+  })
+  .superRefine((value, ctx) => {
+    value.items.forEach((item, index) => {
+      const lineTotal = item.quantity * item.unitPriceCents;
+      if (value.documentType === "CREDITNOTA") {
+        if (lineTotal >= 0) {
+          ctx.addIssue({
+            code: "custom",
+            message: "Regels van een creditnota moeten een negatief bedrag hebben",
+            path: ["items", index],
+          });
+        }
+      } else if (item.quantity <= 0 || item.unitPriceCents < 0) {
+        ctx.addIssue({
+          code: "custom",
+          message: "Aantal en prijs moeten positief zijn; negatieve bedragen horen bij een creditnota",
+          path: ["items", index],
+        });
+      }
+    });
+    if (value.documentType === "CREDITNOTA" && !value.creditOfId) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Een creditnota moet verwijzen naar een originele factuur",
+        path: ["creditOfId"],
+      });
+    }
+  });
 
 export const invoicePatchSchema = z
   .object({
