@@ -139,7 +139,10 @@ export const expenseInputSchema = z.object({
   notes: text(2000),
 });
 
-export const expensePatchSchema = patchOf(expenseInputSchema);
+// Vervallen verklaren kan alleen op een bestaande bon; zie lib/expense-rules.ts.
+export const expensePatchSchema = patchOf(
+  expenseInputSchema.extend({ status: z.enum(["TE_CONTROLEREN", "VERWERKT", "VERVALLEN"]) }),
+);
 
 export const timeEntryInputSchema = z.object({
   clientId: z.string().min(1, "Selecteer een klant"),
