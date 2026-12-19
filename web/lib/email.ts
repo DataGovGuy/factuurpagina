@@ -249,3 +249,35 @@ export async function sendEmailChangeNotice({
     text: `Hallo ${name},\n\nEr is een verzoek ingediend om je e-mailadres te wijzigen naar ${newEmail}. Het nieuwe adres moet eerst worden bevestigd. Heb je dit niet aangevraagd? Wijzig je wachtwoord en neem contact op.`,
   });
 }
+
+export async function sendOrganizationInvitationEmail({
+  to,
+  organizationName,
+  roleLabel,
+  url,
+  expiresAt,
+}: {
+  to: string;
+  organizationName: string;
+  roleLabel: string;
+  url: string;
+  expiresAt: Date;
+}) {
+  const safeOrg = escapeHtml(organizationName);
+  const safeRole = escapeHtml(roleLabel);
+  const expiry = new Intl.DateTimeFormat("nl-NL", { dateStyle: "long" }).format(expiresAt);
+  await send({
+    to,
+    subject: `Uitnodiging voor ${organizationName} op Factuurpagina`,
+    html: layout({
+      title: `Uitnodiging voor ${safeOrg}`,
+      preheader: `Je bent uitgenodigd om lid te worden van ${safeOrg} als ${safeRole}.`,
+      body: `<p>Je bent uitgenodigd om lid te worden van <strong>${safeOrg}</strong> op Factuurpagina, met de rol <strong>${safeRole}</strong>.</p>
+        <p>Accepteer de uitnodiging via de knop hieronder. De link is eenmalig bruikbaar en verloopt op <strong>${expiry}</strong>.</p>
+        <p>Heb je nog geen account? Maak er eerst een aan met dit e-mailadres en open daarna deze link opnieuw.</p>
+        <p><strong>Verwacht je deze uitnodiging niet?</strong> Je kunt deze e-mail veilig negeren; er wordt zonder jouw acceptatie niets toegevoegd.</p>`,
+      cta: { label: "Uitnodiging accepteren", url },
+    }),
+    text: `Je bent uitgenodigd voor ${organizationName} (rol: ${roleLabel}). Accepteer via deze eenmalige link (verloopt op ${expiry}):\n${url}\n\nHeb je nog geen account? Maak er eerst een aan met dit e-mailadres en open daarna deze link opnieuw.`,
+  });
+}

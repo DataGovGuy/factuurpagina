@@ -44,11 +44,13 @@ function safeErrorMessage(code: string | undefined, fallback: string) {
 
 export function AuthForm({
   notice,
+  initialMode,
 }: {
   notice?: "verified" | "reset" | "registered";
+  initialMode?: "login" | "register";
 }) {
   const router = useRouter();
-  const [mode, setMode] = useState<"login" | "register">("login");
+  const [mode, setMode] = useState<"login" | "register">(initialMode ?? "login");
   const [view, setView] = useState<View>("form");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");

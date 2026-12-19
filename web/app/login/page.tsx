@@ -21,5 +21,5 @@ export default async function LoginPage({
         : params.registered === "1"
           ? "registered"
           : undefined;
-  return <AuthForm notice={notice} />;
+  return <AuthForm notice={notice} initialMode={params.mode === "register" ? "register" : undefined} />;
 }
