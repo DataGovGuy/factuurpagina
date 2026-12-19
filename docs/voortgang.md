@@ -136,4 +136,5 @@ Opgeleverd: codebase-analyse, pragmatische doelarchitectuur, implementatieplan e
   functie (`web/lib/receivables.ts`), na aftrek van creditnota's.
 - **Ronde 5**: administratieschermen: facturen als tabel (lijst op telefoon), rustiger
   overzicht, en bedragen per relatie na aftrek van creditnota's.
-- **Volgt**: naam, e-mail en PDF.
+- **Ronde 6**: naam, beeldmerk, inlogschermen, e-mails en een neutrale factuur-PDF.
+  De URL, het Vercel-project en de repository heten nog `factuurpagina`.

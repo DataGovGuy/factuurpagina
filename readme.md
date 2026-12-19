@@ -1,8 +1,10 @@
-# Factuurpagina
+# Diploboard
+
+CEO-cockpit voor Nederlandse ondernemers, voorheen "Factuurpagina".
 
 ## Next.js webapp
 
-De volledige mobile-first facturatie- en urenregistratie-app staat in [`web/`](web/).
+De app (cockpit, strategie, dossier en administratie) staat in [`web/`](web/).
 
 🌐 Live webapp: [https://factuurpagina.vercel.app](https://factuurpagina.vercel.app)
 
@@ -12,9 +14,9 @@ Zie de [webapp-documentatie](web/README.md) voor installatie, demo-data, OCR en 
 
 Elke push naar `main` start via [`.github/workflows/deploy-production.yml`](.github/workflows/deploy-production.yml) een productie-deployment op Vercel. De workflow gebruikt de versleutelde GitHub Actions-secret `VERCEL_TOKEN`; zet nooit een Vercel-token in de repository.
 
-## Statische browserversie
+## Factuurpagina: statische browserversie
 
-Een eenvoudige, schone tool voor het maken van **Nederlandse BTW-facturen**. Draait volledig lokaal in de browser — geen server of database nodig.
+De oorspronkelijke losse tool, los van Diploboard. Een eenvoudige, schone tool voor het maken van **Nederlandse BTW-facturen**. Draait volledig lokaal in de browser — geen server of database nodig.
 
 🌐 Live versie: [https://datagovguy.github.io/factuurpagina/](https://datagovguy.github.io/factuurpagina/)
 

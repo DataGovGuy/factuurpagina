@@ -129,7 +129,7 @@ const authAuditHook = createAuthMiddleware(async (ctx) => {
 });
 
 export const auth = betterAuth({
-  appName: "Factuurpagina",
+  appName: "Diploboard",
   secret: getAuthSecret(),
   baseURL: process.env.BETTER_AUTH_URL || process.env.NEXT_PUBLIC_APP_URL,
   database: prismaAdapter(prisma, { provider: databaseProvider }),
@@ -207,7 +207,7 @@ export const auth = betterAuth({
   },
   plugins: [
     twoFactor({
-      issuer: "Factuurpagina",
+      issuer: "Diploboard",
     }),
   ],
   hooks: {

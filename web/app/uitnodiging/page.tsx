@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { CheckCircle2, LoaderCircle, MailWarning } from "lucide-react";
 import { toast } from "sonner";
+import { AuthLayout } from "@/components/auth-layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { apiFetch } from "@/lib/client-api";
@@ -57,7 +58,7 @@ function InvitationAccept() {
 
   if (accepted) {
     return (
-      <Card className="mx-auto mt-16 max-w-lg">
+      <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2"><CheckCircle2 className="size-5 text-emerald-600" /> Uitnodiging geaccepteerd</CardTitle>
           <CardDescription>Je bent nu lid van {accepted.organizationName}.</CardDescription>
@@ -70,10 +71,10 @@ function InvitationAccept() {
   }
 
   return (
-    <Card className="mx-auto mt-16 max-w-lg">
+    <Card>
       <CardHeader>
         <CardTitle>Uitnodiging accepteren</CardTitle>
-        <CardDescription>Je bent uitgenodigd om lid te worden van een organisatie op Factuurpagina.</CardDescription>
+        <CardDescription>Je bent uitgenodigd om lid te worden van een organisatie op Diploboard.</CardDescription>
       </CardHeader>
       <CardContent className="grid gap-4">
         {!token ? (
@@ -122,8 +123,10 @@ function InvitationAccept() {
 
 export default function InvitationPage() {
   return (
-    <Suspense fallback={<p className="mx-auto mt-16 max-w-lg text-sm text-slate-500">Laden…</p>}>
-      <InvitationAccept />
-    </Suspense>
+    <AuthLayout title="Uitnodiging">
+      <Suspense fallback={<p className="text-sm text-slate-500">Laden…</p>}>
+        <InvitationAccept />
+      </Suspense>
+    </AuthLayout>
   );
 }

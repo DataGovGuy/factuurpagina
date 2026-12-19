@@ -1,5 +1,5 @@
 /**
- * Integratieregister van het Diplobots-platform (fase 5).
+ * Integratieregister van het Diploboard-platform (fase 5).
  *
  * Net als het moduleregister (lib/modules.ts) en de agent-definities
  * (lib/agents.ts) staan integraties in reviewbare code, niet in de database.

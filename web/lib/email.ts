@@ -13,11 +13,11 @@ const resend = process.env.RESEND_API_KEY
   ? new Resend(process.env.RESEND_API_KEY)
   : null;
 
-const FROM = process.env.EMAIL_FROM || "Factuurpagina <no-reply@diplobots.eu>";
+const FROM = process.env.EMAIL_FROM || "Diploboard <no-reply@diplobots.eu>";
 const REPLY_TO = process.env.EMAIL_REPLY_TO || undefined;
 
-const BRAND = "#1e293b";
-const ACCENT = "#0ea5e9";
+const BRAND = "#17443a";
+const ACCENT = "#17443a";
 
 function appUrl() {
   return (
@@ -51,13 +51,13 @@ function layout({
   return `<!doctype html>
 <html lang="nl">
   <head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/></head>
-  <body style="margin:0;padding:0;background:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
+  <body style="margin:0;padding:0;background:#eff4f1;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
     <div style="display:none;max-height:0;overflow:hidden;">${preheader}</div>
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f1f5f9;padding:32px 16px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eff4f1;padding:32px 16px;">
       <tr><td align="center">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #e2e8f0;">
           <tr><td style="background:${BRAND};padding:20px 32px;">
-            <span style="color:#ffffff;font-size:18px;font-weight:700;letter-spacing:0.2px;">Factuurpagina</span>
+            <span style="color:#ffffff;font-size:18px;font-weight:700;letter-spacing:0.2px;">Diploboard</span>
           </td></tr>
           <tr><td style="padding:32px;">
             <h1 style="margin:0 0 16px 0;font-size:20px;color:#0f172a;">${title}</h1>
@@ -65,7 +65,7 @@ function layout({
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:16px;">${button}</table>
           </td></tr>
           <tr><td style="padding:16px 32px;background:#f8fafc;border-top:1px solid #e2e8f0;color:#94a3b8;font-size:12px;line-height:18px;">
-            Je ontvangt deze e-mail omdat er een actie op je Factuurpagina-account is uitgevoerd.
+            Je ontvangt deze e-mail omdat er een actie op je Diploboard-account is uitgevoerd.
             Herken je deze actie niet? Neem dan contact op via
             <a href="mailto:${REPLY_TO ?? "no-reply@diplobots.eu"}" style="color:${ACCENT};">${REPLY_TO ?? "no-reply@diplobots.eu"}</a>.
           </td></tr>
@@ -145,16 +145,16 @@ export async function sendVerificationEmail({
   const safeName = escapeHtml(name);
   await send({
     to,
-    subject: "Bevestig je e-mailadres voor Factuurpagina",
+    subject: "Bevestig je e-mailadres voor Diploboard",
     html: layout({
       title: "Bevestig je e-mailadres",
       preheader: "Klik op de knop om je e-mailadres te bevestigen. De link is 24 uur geldig.",
       body: `<p>Hallo ${safeName},</p>
-        <p>Bedankt voor je registratie bij Factuurpagina. Bevestig je e-mailadres om je account te activeren en in te loggen.</p>
+        <p>Bedankt voor je registratie bij Diploboard. Bevestig je e-mailadres om je account te activeren en in te loggen.</p>
         <p>Deze link is <strong>24 uur</strong> geldig en kan eenmalig worden gebruikt.</p>`,
       cta: { label: "Bevestig e-mailadres", url },
     }),
-    text: `Hallo ${name},\n\nBevestig je e-mailadres voor Factuurpagina via deze link (24 uur geldig, eenmalig te gebruiken):\n${url}\n\nWerkte je niet aan dit account? Negeer deze e-mail dan.`,
+    text: `Hallo ${name},\n\nBevestig je e-mailadres voor Diploboard via deze link (24 uur geldig, eenmalig te gebruiken):\n${url}\n\nWerkte je niet aan dit account? Negeer deze e-mail dan.`,
   });
 }
 
@@ -162,7 +162,7 @@ export async function sendWelcomeEmail({ to, name }: { to: string; name: string 
   const safeName = escapeHtml(name);
   await send({
     to,
-    subject: "Welkom bij Factuurpagina!",
+    subject: "Welkom bij Diploboard!",
     html: layout({
       title: "Je account is geactiveerd",
       preheader: "Je e-mailadres is bevestigd. Je kunt nu inloggen.",
@@ -187,7 +187,7 @@ export async function sendPasswordResetEmail({
   const safeName = escapeHtml(name);
   await send({
     to,
-    subject: "Reset je wachtwoord voor Factuurpagina",
+    subject: "Reset je wachtwoord voor Diploboard",
     html: layout({
       title: "Wachtwoord resetten",
       preheader: "Gebruik de eenmalige link om een nieuw wachtwoord te kiezen. De link is 60 minuten geldig.",
@@ -216,11 +216,11 @@ export async function sendPasswordChangedEmail({
       title: "Wachtwoord gewijzigd",
       preheader: "Dit is een bevestiging dat je wachtwoord zojuist is gewijzigd.",
       body: `<p>Hallo ${safeName},</p>
-        <p>Je wachtwoord voor Factuurpagina is zojuist gewijzigd. Als je dit zelf hebt gedaan, is er niets aan de hand.</p>
+        <p>Je wachtwoord voor Diploboard is zojuist gewijzigd. Als je dit zelf hebt gedaan, is er niets aan de hand.</p>
         <p><strong>Herken je deze wijziging niet?</strong> Reset direct je wachtwoord via de inlogpagina en neem contact met ons op.</p>`,
       cta: { label: "Naar de inlogpagina", url: `${appUrl()}/login` },
     }),
-    text: `Hallo ${name},\n\nJe wachtwoord voor Factuurpagina is zojuist gewijzigd. Herken je dit niet? Reset direct je wachtwoord via ${appUrl()}/login en neem contact op.`,
+    text: `Hallo ${name},\n\nJe wachtwoord voor Diploboard is zojuist gewijzigd. Herken je dit niet? Reset direct je wachtwoord via ${appUrl()}/login en neem contact op.`,
   });
 }
 
@@ -242,7 +242,7 @@ export async function sendEmailChangeNotice({
       title: "E-mailadres wijzigen",
       preheader: `Er is een verzoek ingediend om je e-mailadres te wijzigen naar ${newEmail}.`,
       body: `<p>Hallo ${safeName},</p>
-        <p>Er is een verzoek ingediend om het e-mailadres van je Factuurpagina-account te wijzigen naar <strong>${safeNewEmail}</strong>.</p>
+        <p>Er is een verzoek ingediend om het e-mailadres van je Diploboard-account te wijzigen naar <strong>${safeNewEmail}</strong>.</p>
         <p>Het nieuwe adres moet eerst worden bevestigd via een verificatielink die naar dat adres is verzonden. Tot die tijd blijft je huidige e-mailadres actief.</p>
         <p><strong>Heb je dit verzoek niet gedaan?</strong> Wijzig dan direct je wachtwoord en neem contact met ons op.</p>`,
     }),
@@ -268,11 +268,11 @@ export async function sendOrganizationInvitationEmail({
   const expiry = new Intl.DateTimeFormat("nl-NL", { dateStyle: "long" }).format(expiresAt);
   await send({
     to,
-    subject: `Uitnodiging voor ${organizationName} op Factuurpagina`,
+    subject: `Uitnodiging voor ${organizationName} op Diploboard`,
     html: layout({
       title: `Uitnodiging voor ${safeOrg}`,
       preheader: `Je bent uitgenodigd om lid te worden van ${safeOrg} als ${safeRole}.`,
-      body: `<p>Je bent uitgenodigd om lid te worden van <strong>${safeOrg}</strong> op Factuurpagina, met de rol <strong>${safeRole}</strong>.</p>
+      body: `<p>Je bent uitgenodigd om lid te worden van <strong>${safeOrg}</strong> op Diploboard, met de rol <strong>${safeRole}</strong>.</p>
         <p>Accepteer de uitnodiging via de knop hieronder. De link is eenmalig bruikbaar en verloopt op <strong>${expiry}</strong>.</p>
         <p>Heb je nog geen account? Maak er eerst een aan met dit e-mailadres en open daarna deze link opnieuw.</p>
         <p><strong>Verwacht je deze uitnodiging niet?</strong> Je kunt deze e-mail veilig negeren; er wordt zonder jouw acceptatie niets toegevoegd.</p>`,

@@ -10,7 +10,6 @@ import {
   ChevronDown,
   ChevronsUpDown,
   FilePlus2,
-  FileText,
   FolderOpen,
   Gauge,
   LogOut,
@@ -27,6 +26,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { toast } from "sonner";
+import { BrandMark } from "@/components/brand-mark";
 import {
   Dialog,
   DialogContent,
@@ -231,8 +231,8 @@ export function AppShell({ children, user, activeOrganization, organizations, ca
 function Brand({ className }: { className?: string }) {
   return (
     <Link href="/" className={cn("flex items-center gap-3 rounded-lg text-lg font-bold tracking-tight text-white", onBrandFocus, className)}>
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-white text-brand-600"><FileText className="size-5" /></span>
-      <span>Factuurpagina</span>
+      <BrandMark className="size-9 shrink-0 rounded-lg bg-white text-brand-600" />
+      <span>Diploboard</span>
     </Link>
   );
 }

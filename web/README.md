@@ -1,14 +1,15 @@
-# Factuurpagina webapp
+# Diploboard webapp
 
-Mobile-first facturatie- en urenregistratie voor Nederlandse zzp'ers en het mkb. Deze Next.js-app staat bewust in `web/`; de oorspronkelijke statische GitHub Pages-pagina in de root blijft ongewijzigd.
+CEO-cockpit voor Nederlandse ondernemers: koers, besluiten, dossier en een AI-managementteam, met facturatie en urenregistratie als module. Voorheen "Factuurpagina"; de URL, het Vercel-project en de repository dragen die naam nog. Deze Next.js-app staat bewust in `web/`; de oorspronkelijke statische GitHub Pages-pagina in de root blijft ongewijzigd.
 
-> **Richting:** dit is de CFO-module en eerste bouwsteen van **Diplobots** — een modulair platform met als eindbeeld een managementcockpit (CEO-cockpit) met een AI Board of Directors. Lees vóór vervolgwerk eerst [`docs/diplobots-doelarchitectuur.md`](../docs/diplobots-doelarchitectuur.md) (brondocument: `docs/20261219_Diplobots-doelarchitectuur.pdf`). Kern voor deze app: modulair monolith, tenant-first denken, RBAC-basis, versieerde API-contracten en een dunne AI-interface — geen microservices.
+> **Richting:** de cockpit staat centraal; de CFO-module (facturatie) was de eerste bouwsteen. De architectuurdocumenten gebruiken nog de werktitel **Diplobots**. Lees vóór vervolgwerk eerst [`docs/diplobots-doelarchitectuur.md`](../docs/diplobots-doelarchitectuur.md) (brondocument: `docs/20261219_Diplobots-doelarchitectuur.pdf`). Kern voor deze app: modulair monolith, tenant-first denken, RBAC-basis, versieerde API-contracten en een dunne AI-interface — geen microservices.
 
 🌐 Live productie: [https://factuurpagina.vercel.app](https://factuurpagina.vercel.app)
 
 ## Functionaliteit
 
-- Dashboard met openstaande en vervallen facturen, omzet, open uren en recente activiteit
+- Cockpit met een agenda van wat aandacht vraagt, doelen op een tijdlijn, geldcijfers en het laatste besluit
+- Administratie-overzicht met openstaande, te late en ontvangen bedragen, open uren en recente activiteit
 - Factuur- en offertebuilder met klanten, dynamische regels, live BTW (0/9/21%), uren importeren en PDF-download
 - Unieke oplopende documentnummers per gebruiker, documenttype en jaar (`2026-0001`, `2026-0002`, …); facturen en offertes hebben eigen reeksen en het nieuwste concept kan worden verwijderd zonder een nummer-gat
 - Expliciete koppelingen tussen gefactureerde uren en documenten; verwijderde concepten geven die uren weer vrij en ongerelateerde wijzigingen laten koppelingen intact
@@ -48,7 +49,7 @@ npm run dev
 
 Open http://localhost:3000 en log in met:
 
-- **E-mail:** `demo@factuurpagina.nl`
+- **E-mail:** `demo@diploboard.example`
 - **Wachtwoord:** `Demo1234!`
 
 De seed is idempotent voor het demo-account: bij opnieuw uitvoeren worden alleen de demo-administratie en demo-data vervangen. Andere accounts blijven behouden. De seed weigert in productie tenzij `ALLOW_DEMO_SEED=true` expliciet is gezet; alleen het lokaal geseede demo-account is vooraf geverifieerd.
@@ -119,7 +120,7 @@ Productie gebruikt **Neon PostgreSQL** en **private Vercel Blob**. Lokaal blijve
    | `NEXT_PUBLIC_APP_URL` | Dezelfde live HTTPS-URL |
    | `STORAGE_DRIVER` | `vercel-blob` |
    | `RESEND_API_KEY` | API-sleutel van Resend voor transactionele e-mail (alleen verzendrecht) |
-   | `EMAIL_FROM` | Afzender, bijvoorbeeld `Factuurpagina <no-reply@diplobots.eu>` op een geverifieerd domein |
+   | `EMAIL_FROM` | Afzender, bijvoorbeeld `Diploboard <no-reply@diplobots.eu>` op een geverifieerd domein |
    | `EMAIL_REPLY_TO` | Optional reply-adres voor ontvangers |
    | `EMAIL_TEST_RECIPIENT` | Alleen voor development/preview: stuur alle mail naar één testadres; leeg laten in productie |
 

@@ -1,6 +1,6 @@
 # Omgevingen en infrastructuur
 
-Dit document beschrijft hoe de Diplobots-app is hosted en welke databases
+Dit document beschrijft hoe Diploboard (voorheen "Factuurpagina") is hosted en welke databases
 per omgeving worden gebruikt. Stand: 19 december 2026.
 
 ## Overzicht

@@ -4,14 +4,15 @@ import type { UserProfile } from "@/lib/generated/prisma/client";
 import { formatCurrency, formatDate } from "@/lib/format";
 import type { InvoiceDTO } from "@/types";
 
+// Bewust neutraal: de factuur is van de organisatie, niet van Diploboard.
 const colors = {
-  navy: "#0f172a",
-  accent: "#1d4ed8",
+  navy: "#1f2937",
+  accent: "#374151",
   text: "#1e293b",
   muted: "#64748b",
   border: "#dbe3ef",
   light: "#f8fafc",
-  accentLight: "#eff6ff",
+  accentLight: "#f3f4f6",
 };
 
 const styles = StyleSheet.create({
@@ -93,7 +94,7 @@ const styles = StyleSheet.create({
   totalLabel: { color: colors.muted, fontSize: 8.5 },
   totalValue: { color: colors.text, fontSize: 8.5, textAlign: "right" },
   grandTotal: { backgroundColor: colors.navy, borderRadius: 7, padding: 14, marginTop: 8 },
-  grandLabel: { color: "#bfdbfe", fontSize: 8, fontFamily: "Helvetica-Bold", textTransform: "uppercase", letterSpacing: 0.5 },
+  grandLabel: { color: "#d1d5db", fontSize: 8, fontFamily: "Helvetica-Bold", textTransform: "uppercase", letterSpacing: 0.5 },
   grandAmount: { color: "#ffffff", fontSize: 18, fontFamily: "Helvetica-Bold", marginTop: 4 },
   footer: { flexDirection: "row", gap: 20, borderTop: 1, borderColor: colors.border, paddingTop: 12 },
   footerColumn: { flex: 1 },

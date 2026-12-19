@@ -1,5 +1,5 @@
 /**
- * Moduleregister van het Diplobots-platform (ADR-0011).
+ * Moduleregister van het Diploboard-platform (ADR-0011).
  *
  * Dit register is de enige plek waar modules worden aangekondigd. Navigatie,
  * cockpit (fase 3) en documentatie lezen eruit. Een nieuwe module toevoegen is
