@@ -157,7 +157,7 @@ export function AuthForm({
     <main className="flex min-h-screen items-center justify-center bg-slate-100 px-4 py-10">
       <div className="w-full max-w-md">
         <div className="mb-8 flex flex-col items-center text-center">
-          <span className="mb-4 flex size-14 items-center justify-center rounded-2xl bg-slate-900 text-white shadow-lg"><FileText className="size-7" /></span>
+          <span className="mb-4 flex size-14 items-center justify-center rounded-2xl bg-brand-600 text-white shadow-lg"><FileText className="size-7" /></span>
           <h1 className="text-2xl font-bold tracking-tight text-slate-950">Factuurpagina</h1>
           <p className="mt-2 text-sm text-slate-500">Facturen, bonnen en uren. Overzichtelijk bij elkaar.</p>
         </div>
@@ -165,14 +165,14 @@ export function AuthForm({
           {view === "check-email" ? (
             <>
               <CardHeader>
-                <span className="mb-2 flex size-11 items-center justify-center rounded-xl bg-sky-100 text-sky-700"><MailCheck className="size-6" /></span>
+                <span className="mb-2 flex size-11 items-center justify-center rounded-xl bg-brand-100 text-brand-700"><MailCheck className="size-6" /></span>
                 <CardTitle>Controleer je mailbox</CardTitle>
                 <CardDescription>
                   We hebben een verificatielink gestuurd naar <strong>{email}</strong>. Klik op de link in de e-mail om je account te activeren. De link is 24 uur geldig.
                 </CardDescription>
               </CardHeader>
               <CardContent className="grid gap-4">
-                {info ? <p className="rounded-lg bg-sky-50 p-3 text-sm text-sky-800">{info}</p> : null}
+                {info ? <p className="rounded-lg bg-brand-50 p-3 text-sm text-brand-800">{info}</p> : null}
                 {error ? <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p> : null}
                 <Button type="button" variant="outline" onClick={resendVerification} disabled={loading}>
                   {loading ? <LoaderCircle className="animate-spin" /> : null}
@@ -193,7 +193,7 @@ export function AuthForm({
                 </CardDescription>
               </CardHeader>
               <CardContent className="grid gap-4">
-                {info ? <p className="rounded-lg bg-sky-50 p-3 text-sm text-sky-800">{info}</p> : null}
+                {info ? <p className="rounded-lg bg-brand-50 p-3 text-sm text-brand-800">{info}</p> : null}
                 {error ? <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p> : null}
                 <Button type="button" variant="primary" onClick={resendVerification} disabled={loading}>
                   {loading ? <LoaderCircle className="animate-spin" /> : null}
@@ -207,7 +207,7 @@ export function AuthForm({
           ) : view === "two-factor" ? (
             <>
               <CardHeader>
-                <span className="mb-2 flex size-11 items-center justify-center rounded-xl bg-slate-900 text-white"><ShieldCheck className="size-6" /></span>
+                <span className="mb-2 flex size-11 items-center justify-center rounded-xl bg-brand-600 text-white"><ShieldCheck className="size-6" /></span>
                 <CardTitle>Tweefactorauthenticatie</CardTitle>
                 <CardDescription>
                   {useBackupCode
@@ -271,7 +271,7 @@ export function AuthForm({
                     <div className="flex items-center justify-between">
                       <Label htmlFor="password">Wachtwoord</Label>
                       {mode === "login" ? (
-                        <Link href="/wachtwoord-vergeten" className="text-xs text-sky-700 underline-offset-4 hover:underline">Wachtwoord vergeten?</Link>
+                        <Link href="/wachtwoord-vergeten" className="text-xs text-brand-700 underline-offset-4 hover:underline">Wachtwoord vergeten?</Link>
                       ) : null}
                     </div>
                     <div className="relative">
@@ -314,7 +314,7 @@ export function AuthForm({
                         type="checkbox"
                         checked={rememberMe}
                         onChange={(event) => setRememberMe(event.target.checked)}
-                        className="size-4 rounded border-slate-300 accent-sky-600"
+                        className="size-4 rounded border-slate-300 accent-brand-600"
                       />
                       Ingelogd blijven op dit apparaat
                     </label>

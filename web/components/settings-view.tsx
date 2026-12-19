@@ -114,7 +114,7 @@ export function SettingsView() {
                     type="checkbox"
                     checked={form.korApplied}
                     onChange={(event) => update("korApplied", event.target.checked)}
-                    className="mt-1 size-4 accent-sky-600"
+                    className="mt-1 size-4 accent-brand-600"
                   />
                   <span>
                     Mijn onderneming valt onder de kleineondernemersregeling (KOR) en is vrijgesteld van btw.
@@ -137,10 +137,10 @@ export function SettingsView() {
               <Field label="Logo (JPG, PNG of WebP)" className="sm:col-span-2">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
                   <Input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => void uploadLogo(event.target.files?.[0])} disabled={uploading} />
-                  {uploading ? <LoaderCircle className="size-5 animate-spin text-sky-600" /> : <Upload className="size-5 text-slate-400" />}
+                  {uploading ? <LoaderCircle className="size-5 animate-spin text-brand-600" /> : <Upload className="size-5 text-slate-400" />}
                 </div>
               </Field>
-              {form.logoUrl ? <div className="sm:col-span-2"><a href={form.logoUrl} target="_blank" rel="noreferrer" className="text-sm font-medium text-sky-700 hover:underline">Geüpload logo bekijken</a></div> : null}
+              {form.logoUrl ? <div className="sm:col-span-2"><a href={form.logoUrl} target="_blank" rel="noreferrer" className="text-sm font-medium text-brand-700 hover:underline">Geüpload logo bekijken</a></div> : null}
             </CardContent>
           </Card>
         </div>

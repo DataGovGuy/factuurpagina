@@ -95,10 +95,10 @@ export function DashboardView() {
           {data.activeTimer ? <ActiveTimer timer={data.activeTimer} onStopped={load} /> : null}
 
           <section className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Kerncijfers">
-            <KpiCard title="Openstaand" value={formatCurrency(data.openInvoicesCents)} icon={WalletCards} className="bg-blue-600 text-white" mutedClass="text-blue-100" />
-            <KpiCard title="Vervallen" value={formatCurrency(data.overdueInvoicesCents)} icon={CircleAlert} className="bg-red-600 text-white" mutedClass="text-red-100" />
-            <KpiCard title="Betaald dit jaar" value={formatCurrency(data.paidThisYearCents)} icon={FileText} className="bg-emerald-600 text-white" mutedClass="text-emerald-100" />
-            <KpiCard title="Nog te factureren" value={`${data.unbilledHours.toLocaleString("nl-NL", { maximumFractionDigits: 1 })} uur`} icon={Clock3} className="bg-orange-500 text-white" mutedClass="text-orange-100" />
+            <KpiCard title="Openstaand" value={formatCurrency(data.openInvoicesCents)} icon={WalletCards} className="bg-brand-600 text-white" mutedClass="text-brand-100" />
+            <KpiCard title="Vervallen" value={formatCurrency(data.overdueInvoicesCents)} icon={CircleAlert} className="bg-red-700 text-white" mutedClass="text-red-100" />
+            <KpiCard title="Betaald dit jaar" value={formatCurrency(data.paidThisYearCents)} icon={FileText} className="bg-brand-100 text-brand-900" mutedClass="text-brand-700" />
+            <KpiCard title="Nog te factureren" value={`${data.unbilledHours.toLocaleString("nl-NL", { maximumFractionDigits: 1 })} uur`} icon={Clock3} className="bg-white text-slate-900 ring-1 ring-slate-200" mutedClass="text-slate-500" />
           </section>
 
           <section className="grid gap-3 sm:grid-cols-3" data-no-print>
@@ -159,8 +159,8 @@ function QuickLink({ href, icon: Icon, title, description }: {
   description: string;
 }) {
   return (
-    <Link href={href} className="group flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-sky-300 hover:shadow-md">
-      <span className="rounded-xl bg-sky-50 p-3 text-sky-700 transition group-hover:bg-sky-100"><Icon className="size-5" /></span>
+    <Link href={href} className="group flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-brand-300 hover:shadow-md">
+      <span className="rounded-xl bg-brand-50 p-3 text-brand-700 transition group-hover:bg-brand-100"><Icon className="size-5" /></span>
       <span className="flex-1"><span className="block text-sm font-semibold text-slate-900">{title}</span><span className="block text-xs text-slate-500">{description}</span></span>
       <ArrowUpRight className="size-4 text-slate-400" />
     </Link>

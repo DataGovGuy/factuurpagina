@@ -46,7 +46,7 @@ function ResetPasswordForm() {
     <main className="flex min-h-screen items-center justify-center bg-slate-100 px-4 py-10">
       <div className="w-full max-w-md">
         <div className="mb-8 flex flex-col items-center text-center">
-          <span className="mb-4 flex size-14 items-center justify-center rounded-2xl bg-slate-900 text-white shadow-lg"><FileText className="size-7" /></span>
+          <span className="mb-4 flex size-14 items-center justify-center rounded-2xl bg-brand-600 text-white shadow-lg"><FileText className="size-7" /></span>
           <h1 className="text-2xl font-bold tracking-tight text-slate-950">Factuurpagina</h1>
         </div>
         <Card>

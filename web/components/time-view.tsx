@@ -164,7 +164,7 @@ export function TimeView() {
 
         <div className="grid gap-6 lg:grid-cols-2">
           <Card>
-            <CardHeader><CardTitle className="flex items-center gap-2"><Play className="size-5 text-sky-600" />Timer starten</CardTitle></CardHeader>
+            <CardHeader><CardTitle className="flex items-center gap-2"><Play className="size-5 text-brand-600" />Timer starten</CardTitle></CardHeader>
             <CardContent>
               <CommonFields idPrefix="timer" clients={clients} clientId={clientId} setClientId={setClientId} projectName={projectName} setProjectName={setProjectName} description={description} setDescription={setDescription} hourlyRate={hourlyRate} setHourlyRate={setHourlyRate} disabled={Boolean(activeTimer)} />
               <Button variant="primary" className="mt-4 w-full" onClick={startTimer} disabled={saving || Boolean(activeTimer) || clients.length === 0}><Play />Start timer</Button>
@@ -173,7 +173,7 @@ export function TimeView() {
           </Card>
 
           <Card>
-            <CardHeader><CardTitle className="flex items-center gap-2"><Plus className="size-5 text-sky-600" />Handmatig uren invoeren</CardTitle></CardHeader>
+            <CardHeader><CardTitle className="flex items-center gap-2"><Plus className="size-5 text-brand-600" />Handmatig uren invoeren</CardTitle></CardHeader>
             <CardContent>
               <form onSubmit={addManual}>
                 <CommonFields idPrefix="manual" clients={clients} clientId={clientId} setClientId={setClientId} projectName={projectName} setProjectName={setProjectName} description={description} setDescription={setDescription} hourlyRate={hourlyRate} setHourlyRate={setHourlyRate} />

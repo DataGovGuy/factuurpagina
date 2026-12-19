@@ -1,18 +1,57 @@
 @import "tailwindcss";
 
-@theme inline {
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --color-brand: #1e293b;
-  --color-accent: #0ea5e9;
+/*
+ * Huisstijl. Het groen verwijst naar het laken op de vergadertafel.
+ * - brand: navigatie, hoofdknoppen, links en actieve status
+ * - marker: alleen voor focusranden en "vandaag"
+ * - slate: de standaardgrijzen van Tailwind, licht naar groen getint, zodat
+ *   bestaande slate-klassen overal meekleuren
+ * Rood is gereserveerd voor achterstand, fouten en verwijderen.
+ */
+@theme static {
+  --font-sans: "Schibsted Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --color-brand-50: #eaf4ef;
+  --color-brand-100: #cde5da;
+  --color-brand-200: #a9cfbf;
+  --color-brand-300: #7db29e;
+  --color-brand-400: #4f8f79;
+  --color-brand-500: #2f7460;
+  --color-brand-600: #17443a;
+  --color-brand-700: #123a31;
+  --color-brand-800: #0f332b;
+  --color-brand-900: #0c2a23;
+  --color-brand-950: #081d18;
+
+  --color-marker: #e9a23b;
+
+  --color-slate-50: #f6f9f7;
+  --color-slate-100: #eff4f1;
+  --color-slate-200: #d3ddd8;
+  --color-slate-300: #b4c3bc;
+  --color-slate-400: #6f827a;
+  --color-slate-500: #55645f;
+  --color-slate-600: #475650;
+  --color-slate-700: #36443f;
+  --color-slate-800: #26322e;
+  --color-slate-900: #16211e;
+  --color-slate-950: #0f1815;
 }
 
 :root {
-  --background: #f1f5f9;
-  --foreground: #0f172a;
+  --background: var(--color-slate-100);
+  --foreground: var(--color-slate-900);
 }
 
-* {
-  border-color: #e2e8f0;
+/* In de base-laag, zodat randkleur-klassen (border-…) hiervan kunnen afwijken. */
+@layer base {
+  * {
+    border-color: var(--color-slate-200);
+  }
+
+  :focus-visible {
+    outline-color: var(--color-marker);
+  }
 }
 
 html {
@@ -32,8 +71,8 @@ button, a, input, select, textarea {
 }
 
 ::selection {
-  background: #bae6fd;
-  color: #0c4a6e;
+  background: var(--color-brand-100);
+  color: var(--color-brand-900);
 }
 
 @media print {
